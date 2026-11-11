@@ -233,6 +233,11 @@ fi
 echo
 
 ################### AceDB processing #################
+# From WS298 the classes below are prepared by split_deploy/*.sh (gene.sh first, then paper, laboratory,
+# interaction, strain, transgene, construct, disease_model_annotation, operon, gene_class, expression_pattern,
+# expression_cluster, transcript). Those scripts use wb-acedb/prep_acedb_text.pl (inline markup and entities stay
+# inside the text values) and remove references to genes the Gene source does not load
+# (wb-acedb/prep_gene_ids.py, filter_gene_refs.py). The blocks below keep the older prep for the other classes.
 ######################################################
 
 #################### anatomy term ####################

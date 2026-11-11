@@ -1,0 +1,55 @@
+<Gene>WBGene00000001
+  <Identity>
+    <Name>
+      <Public_name>
+        <Gene_name>aap-1</Gene_name>
+      </Public_name>
+    </Name>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Identity>
+  <Gene_info>
+    <Ortholog>
+      <Gene>WBGene00000099
+        <Species>Caenorhabditis brenneri
+        </Species>
+      </Gene>
+    </Ortholog>
+  </Gene_info>
+</Gene>
+
+<Gene>chrIII_pilon.g6684
+  <Identity>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Identity>
+</Gene>
+
+<Gene>WBGene00000002
+  <Identity>
+    <Name>
+      <Public_name>
+        <Gene_name>no-species</Gene_name>
+      </Public_name>
+    </Name>
+  </Identity>
+  <Gene_info>
+    <Ortholog>
+      <Gene>WBGene00000001
+        <Species>Caenorhabditis elegans
+        </Species>
+      </Gene>
+    </Ortholog>
+  </Gene_info>
+</Gene>
+
+<Gene>WBGene00000003
+  <Identity>
+    <Species>
+      <Species>Caenorhabditis briggsae</Species>
+    </Species>
+  </Identity>
+</Gene>
+
