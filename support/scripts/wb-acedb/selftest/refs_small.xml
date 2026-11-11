@@ -1,0 +1,44 @@
+<Interaction>WBInteraction000000001
+  <Interactor>
+    <Interactor_overlapping_gene>
+      <Gene>WBGene00000001
+        <Interactor_type>
+          <Bait></Bait>
+        </Interactor_type>
+      </Gene>
+      <Gene>WBGene00000777
+        <Interactor_type>
+          <Target></Target>
+        </Interactor_type>
+      </Gene>
+    </Interactor_overlapping_gene>
+  </Interactor>
+  <Interactor>
+    <Interactor_overlapping_gene>
+      <Gene>WBGene00000888</Gene>
+    </Interactor_overlapping_gene>
+  </Interactor>
+  <Historical_gene>
+    <Gene>WBGene00000999
+      <Txt>old name</Txt>
+    </Gene>
+  </Historical_gene>
+</Interaction>
+
+<Paper>WBPaper00000001
+  <Refers_to>
+    <Gene>
+      <Gene>WBGene00000003</Gene>
+      <Gene>WBGene00000555</Gene>
+    </Gene>
+  </Refers_to>
+  <Remark></Remark>
+</Paper>
+
+<Paper>WBPaper00000002
+  <Refers_to>
+    <Gene>
+      <Gene>WBGene00000444</Gene>
+    </Gene>
+  </Refers_to>
+</Paper>
