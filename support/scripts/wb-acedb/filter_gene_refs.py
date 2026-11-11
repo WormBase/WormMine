@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Remove references to genes that the Gene source does not load.
 
-usage: filter_gene_refs.py --gene-ids gene_ids.txt [--stats stats.json] [in.xml[.gz] [out.xml[.gz]]]
+usage: filter_gene_refs.py [--gene-ids gene_ids.txt] [--drop-objects REGEX] [--stats stats.json] [in.xml[.gz] [out.xml[.gz]]]
 
 Reads a prepped AceDB XML file (objects separated by blank lines, one tag per line) and drops every
 <Gene>WBGene...</Gene> reference whose id is not in gene_ids.txt (written by prep_gene_ids.py).
@@ -20,7 +20,11 @@ Rules
     (Construct.historicalGeneNote), not a link.
   * A parent element left empty by a removal (<Interactor_overlapping_gene></Interactor_overlapping_gene>
     spread over two lines) is removed as well, and so on upward.
-  * Objects are never dropped, only the references. Lines that mention <Gene>WBGene but do not fit
+  * Objects are never dropped, only the references, with one exception: --drop-objects REGEX drops every
+    object whose id (the text after the class tag on its first line) matches REGEX. cds.sh and protein.sh use
+    it with the tier 3 pattern chr*_pilon.*, so no CDS or Protein of a pilon gene is loaded. Without it the
+    CDS keeps its object and loses only the gene reference, and its Protein and Transcript links would create
+    items that nothing else loads. Lines that mention <Gene>WBGene but do not fit
     either form are kept and counted as "unhandled" in the statistics.
 
 Stdlib only; reads and writes gzip by file extension; "-" or no argument means stdin or stdout.
@@ -35,6 +39,7 @@ OPEN_ONLY = re.compile(rb'^(\s*)<([A-Za-z_]\w*)>\s*$')
 CLOSE = re.compile(rb'^(\s*)</([A-Za-z_]\w*)>\s*$')
 LEAF_OR_OPEN = re.compile(rb'^(\s*)<([A-Za-z_]\w*)>(.*)$')
 GENE_REF = re.compile(rb'^(\s+)<Gene>\s*(\S[^<]*?)\s*(</Gene>)?\s*$')
+OBJECT_START = re.compile(rb'^<[A-Za-z_]\w*>(.*)$')
 SKIP_PARENTS = {b'Historical_gene'}
 
 
@@ -63,12 +68,19 @@ def indent_of(line):
 
 
 class Filter:
-    def __init__(self, ids, id_pattern):
+    def __init__(self, ids, id_pattern, drop_pattern=None):
         self.ids = ids
+        self.drop_re = re.compile(drop_pattern.encode()) if drop_pattern else None
         self.id_re = re.compile(id_pattern.encode())
         self.stats = {'objects': 0, 'objects_changed': 0, 'gene_refs': 0, 'removed': 0,
-                      'kept_historical': 0, 'pruned_wrappers': 0, 'unhandled': 0}
+                      'objects_dropped': 0, 'kept_historical': 0, 'pruned_wrappers': 0, 'unhandled': 0}
         self.removed_ids = {}
+
+    def is_dropped(self, lines):
+        if self.drop_re is None:
+            return False
+        head = OBJECT_START.match(lines[0])
+        return bool(head and self.drop_re.match(head.group(1).strip()))
 
     def process_object(self, lines):
         """lines: the object, without the trailing blank line. Returns the filtered lines."""
@@ -91,7 +103,7 @@ class Filter:
                     self.stats['gene_refs'] += 1
                     if under_historical:
                         self.stats['kept_historical'] += 1
-                    elif gene_id not in self.ids:
+                    elif self.ids is not None and gene_id not in self.ids:
                         # drop the element: one line, or everything up to the closing tag at this indent
                         if m.group(3) is None:
                             j = i + 1
@@ -146,30 +158,44 @@ class Filter:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--gene-ids', required=True, help='file with one Gene id per line')
+    ap.add_argument('--gene-ids', help='file with one Gene id per line; without it no gene reference is removed (only --drop-objects acts)')
     ap.add_argument('--id-pattern', default=r'WBGene\d+$', help='regex an element text must match to count as a gene reference')
+    ap.add_argument('--drop-objects', metavar='REGEX',
+                    help='drop whole objects whose id matches this regex (matched from the start), e.g. "chr\\w+_pilon\\."')
     ap.add_argument('--stats', help='write statistics (JSON) here; they are always printed to stderr')
     ap.add_argument('--removed-ids', help='write "id<TAB>count" of removed references here')
     ap.add_argument('infile', nargs='?')
     ap.add_argument('outfile', nargs='?')
     args = ap.parse_args()
 
-    flt = Filter(load_ids(args.gene_ids), args.id_pattern)
+    if not args.gene_ids and not args.drop_objects:
+        ap.error('--gene-ids or --drop-objects is required')
+    flt = Filter(load_ids(args.gene_ids) if args.gene_ids else None, args.id_pattern, args.drop_objects)
     src, dst = open_in(args.infile), open_out(args.outfile)
+    def emit(obj):
+        if flt.is_dropped(obj):
+            flt.stats['objects'] += 1
+            flt.stats['objects_dropped'] += 1
+            return False
+        dst.write(b'\n'.join(flt.process_object(obj)))
+        dst.write(b'\n')
+        return True
+
     obj = []
     for raw in src:
         line = raw.rstrip(b'\r\n')
         if line.strip() == b'':
             if obj:
-                dst.write(b'\n'.join(flt.process_object(obj)))
-                dst.write(b'\n')
+                kept = emit(obj)
                 obj = []
-            dst.write(b'\n')
+                if kept:
+                    dst.write(b'\n')
+            else:
+                dst.write(b'\n')
         else:
             obj.append(line)
     if obj:
-        dst.write(b'\n'.join(flt.process_object(obj)))
-        dst.write(b'\n')
+        emit(obj)
     if dst is not sys.stdout.buffer:
         dst.close()
 

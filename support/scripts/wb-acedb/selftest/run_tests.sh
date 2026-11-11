@@ -24,4 +24,14 @@ done
 [ "$(grep -c '<Interactor>' "$tmp/refs_out.xml")" = 1 ] || fail "empty Interactor not pruned"
 ! grep -q 'Refers_to' <(awk 'BEGIN{RS="";ORS="\n\n"}/WBPaper00000002/' "$tmp/refs_out.xml") || fail "empty Refers_to not pruned"
 [ "$(grep -c '^$' "$tmp/refs_out.xml")" = "$(grep -c '^$' "$here/refs_small.xml")" ] || fail "object separation changed"
+# tier 3 pilon objects: dropped whole, so no CDS or Protein link to a pilon gene reaches the converter
+for pat in "" "--gene-ids $tmp/ids"; do
+  python3 "$here/../filter_gene_refs.py" $pat --drop-objects 'chr\w+_pilon\.' "$here/cds_small.xml" "$tmp/cds_out.xml" 2>/dev/null
+  ! grep -q 'pilon' "$tmp/cds_out.xml" || fail "pilon object survived ($pat)"
+  [ "$(grep -c '^<CDS>' "$tmp/cds_out.xml")" = 2 ] || fail "expected 2 CDS objects ($pat)"
+  grep -q 'WP:CE00001' "$tmp/cds_out.xml" || fail "non-pilon CDS content changed ($pat)"
+  [ "$(grep -c "^$" "$tmp/cds_out.xml")" = 2 ] || fail "object separation after a dropped object ($pat)"
+done
+python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" --drop-objects 'chr\w+_pilon\.' --stats "$tmp/stats.json" "$here/cds_small.xml" /dev/null 2>/dev/null
+grep -q '"objects_dropped": 2' "$tmp/stats.json" || fail "objects_dropped: $(cat "$tmp/stats.json")"
 echo "all checks passed"
