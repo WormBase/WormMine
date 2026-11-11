@@ -37,11 +37,6 @@
   
   <sources>
 
-<!--     <source name="so" type="so">
-       <property name="src.data.file" location="so.obo" />
-       <property name="licence" value="https://creativecommons.org/licenses/by/4.0/"/>
-     </source>
--->
 
   <source name="wb-acedb-species" type="wormbase-acedb" dump="true">
         <property name="src.data.dir" location="&datadir;/wormbase-acedb/species/XML" />
@@ -55,6 +50,36 @@
         <property name="data.set" value="AceDB XML (Species)"/>
 
     </source>
+
+	<!-- Publications. Must load right after the species source and before go-annotation and every source with a
+	     publications line: Publication has two keys (wormbaseId, pubMedId), and a late Paper object could otherwise
+	     match two existing rows. -->
+	<source name="wb-acedb-paper" type="wormbase-acedb" dump="true">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/paper/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/paper/mapping/paper_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Publication"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/paper/wormbase-acedb-paper-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Paper)"/>
+	</source>
+
+	<!-- Paper-side links to genes (Publication.entities); the other entity links come from the entity mappings. -->
+	<source name="wb-acedb-paper-links" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/paper/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/paper/mapping/paper_entities_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Publication"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/paper/wormbase-acedb-paper-links-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Paper links)"/>None
+	</source>
+
+	<!-- Sequence Ontology (Alliance so.obo). Loaded from OBO: the SOTerm stubs of the wormbase-acedb sources merge with
+	     these terms through SOTerm.key_name_ontology. Not loaded together with wb-acedb-so_term. -->
+	<source name="so" type="so">
+		<property name="src.data.file" location="&datadir;/ontology/so.obo"/>
+		<property name="licence" value="https://creativecommons.org/licenses/by/4.0/"/>
+	</source>
+
 
  	<source name="go" type="go" dump="true">
 		<property name="src.data.file" location="&datadir;/go/gene_ontology.1_2.obo"/> 
@@ -252,6 +277,8 @@
 		<property name="key.file"
                             value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
 		<property name="source.class" value="Allele"/>
+		<!-- AlleleTranscriptEffect guard: only transcripts of the Transcript source get effects (transcript.sh writes the list) -->
+		<property name="transcript.ids.file" value="&datadir;/wormbase-acedb/transcript/transcript_ids.txt"/>
 
 		<property name="rejects.file"
 			value="&datadir;/wormbase-acedb/variation/wormbase-acedb-variation-rejects.xml"/>
@@ -321,16 +348,6 @@
 		<property name="rejects.file" value="&datadir;/wormbase-acedb/cds/wormbase-acedb-cds-rejects.xml"/>
 		<property name="data.set" value="AceDB XML (CDS)"/>
 	</source>
-<!--
-	<source name="wb-acedb-interaction" type="wormbase-acedb" dump="false">
-                <property name="src.data.dir" location="&datadir;/wormbase-acedb/interaction/XML" />
-                <property name="mapping.file" value="&datadir;/wormbase-acedb/interaction/mapping/interaction_mapping.properties" />
-                <property name="key.file"     value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
-                <property name="source.class" value="Interaction"/>
-                <property name="rejects.file" value="&datadir;/wormbase-acedb/interaction/wormbase-acedb-interaction-rejects.xml"/>
-                <property name="data.set" value="AceDB XML (Intreaction)"/>
-        </source>
--->
 	<source name="wb-acedb-phenotype" type="wormbase-acedb" dump="false">
 		<property name="src.data.dir" location="&datadir;/wormbase-acedb/phenotype/XML" />
 		<property name="mapping.file"
@@ -412,6 +429,16 @@
                 <property name="data.set" value="AceDB XML (Gene Class)"/>
        </source>
 
+	<source name="wb-acedb-laboratory" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/laboratory/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/laboratory/mapping/laboratory_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Laboratory"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/laboratory/wormbase-acedb-laboratory-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Laboratory)"/>
+	</source>
+
+
 
 
        <source name="wb-acedb-RNAi" type="wormbase-acedb" dump="true">
@@ -453,43 +480,57 @@
                 <property name="data.set" value="AceDB XML (Operon)"/>
       </source>
 
+	<source name="wb-acedb-transgene" type="wormbase-acedb" dump="true">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/transgene/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/transgene/mapping/transgene_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Transgene"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/transgene/wormbase-acedb-transgene-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Transgene)"/>
+	</source>
+
+	<source name="wb-acedb-construct" type="wormbase-acedb" dump="true">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/construct/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/construct/mapping/construct_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Construct"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/construct/wormbase-acedb-construct-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Construct)"/>
+	</source>
+
+	<source name="wb-acedb-disease_model_annotation" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/disease_model_annotation/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/disease_model_annotation/mapping/disease_model_annotation_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="DiseaseModelAnnotation"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/disease_model_annotation/wormbase-acedb-disease_model_annotation-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Disease model annotation)"/>
+	</source>
+
+	<!-- Interactions: curated (93,293) and predicted WormNet (388,679) are separate sources with their own input
+	     directories and mappings (interaction.sh splits the dump). Predicted last so it can be left out. -->
+	<source name="wb-acedb-interaction" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/interaction/XML_curated" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/interaction/mapping/interaction_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Interaction"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/interaction/wormbase-acedb-interaction-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Interaction, curated)"/>None
+	</source>
+
+	<source name="wb-acedb-interaction-predicted" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/interaction/XML_predicted" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/interaction/mapping/interaction_mapping_predicted.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Interaction"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/interaction/wormbase-acedb-interaction-predicted-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Interaction, predicted)"/>None
+	</source>
 
 
-<!--       <source name="wb-acedb-transgene" type="wormbase-acedb" dump="true">
-          <property name="src.data.dir" location="&datadir;/wormbase-acedb/transgene/XML" />
-          <property name="mapping.file"
-              value="&datadir;/wormbase-acedb/transgene/mapping/transgene_mapping.properties" />
-          <property name="key.file"
-                            value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
-          <property name="source.class" value="Transgene"/>
-          <property name="rejects.file"
-              value="&datadir;/wormbase-acedb-transgene-rejects.xml"/>
-          <property name="data.set" value="AceDB XML (Transgene)"/>
-      </source>
 
-       <source name="wb-acedb-construct" type="wormbase-acedb" dump="true">
-          <property name="src.data.dir" location="&datadir;/wormbase-acedb/construct/XML" />
-          <property name="mapping.file"
-              value="&datadir;/wormbase-acedb/construct/mapping/construct_mapping.properties" />
-          <property name="key.file"
-                            value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
-          <property name="source.class" value="Construct"/>
-          <property name="rejects.file"
-              value="&datadir;/wormbase-acedb-construct-rejects.xml"/>
-          <property name="data.set" value="AceDB XML (Construct)"/>
-      </source> -->
 
-<!--       <source name="wb-acedb-disease_model_annotation" type="wormbase-acedb" dump="true">
-          <property name="src.data.dir" location="&datadir;/wormbase-acedb/disease_model_annotation/XML" />
-          <property name="mapping.file"
-              value="&datadir;/wormbase-acedb/disease_model_annotation/mapping/disease_model_annotation_mapping.properties" />
-          <property name="key.file"
-                            value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
-          <property name="source.class" value="Disease_model_annotation"/>
-          <property name="rejects.file"
-              value="&datadir;/wormbase-acedb-disease_model_annotation-rejects.xml"/>
-          <property name="data.set" value="AceDB XML (Disease model annotation)"/>
-      </source> -->
+
 
 <!--       <source name="wb-acedb-so_term" type="wormbase-acedb" dump="true">
  	         <property name="src.data.dir" location="&datadir;/wormbase-acedb/so_term/XML" />
