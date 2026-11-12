@@ -13,7 +13,11 @@
 #   SEED_DIR        a finished datadir (for example an older build). When a download fails or comes back empty
 #                   (downloads.wormbase.org answers 403 on some hosts), the file is taken from SEED_DIR at the same
 #                   relative path, as <path> or <path>.gz. Without SEED_DIR a failed download stops the script.
+#   FTP_DIR         local copy of the release downloads (the files of downloads.wormbase.org/releases/<WSnnn>/species/*/*
+#                   and ONTOLOGY/*, flat, by file name). A file found there is used instead of a download.
 #   SKIP_SPLIT      1 = do not run split_deploy/*.sh at the end
+#   STREAM_PREP     1 = run the prep chains of the small classes as pipes and write <prepped file>.gz (no unpacked dump on disk;
+#                   the source reads .xml.gz). Default 0: plain files, as before.
 #   KEEP_RAW        1 = keep the unpacked dumps and intermediate files of the prep chains (default: removed)
 #
 # Downloads go to a temporary file in the target directory and are moved into place only when they are not empty
@@ -43,6 +47,7 @@ sourcedir="${SOURCEDIR:-/root/data/acedb_dumps/$wbrel}"
 intermine="${INTERMINE:-/opt/intermine/wormmine}"
 datadir="${DATADIR:-/root/data/mine_input/datadir$wbrel}"
 seeddir="${SEED_DIR:-}"
+ftpdir="${FTP_DIR:-}"
 acexmldir="$datadir/wormbase-acedb"
 testlab="$intermine/support/scripts"
 mappings="$intermine/support/properties_xpath"
@@ -70,7 +75,17 @@ fetch() {
   local url="$1" dest="$2" mode="${3:-}" tmp rel cand
   mkdir -p "$(dirname "$dest")"
   tmp="$(mktemp "$dest.part.XXXXXX")" || return 1
-  if wget -q -O "$tmp" "$url" && [ -s "$tmp" ]; then
+  local local_copy=""
+  if [ -n "$ftpdir" ]; then
+    for cand in "$ftpdir/$(basename "$url")" "$ftpdir/$(basename "$url").gz"; do [ -s "$cand" ] && local_copy="$cand" && break; done
+  fi
+  if [ -n "$local_copy" ]; then
+    echo "using local copy $local_copy" >&2
+    case "$local_copy" in
+      *.gz) if gzip -t "$local_copy" 2>/dev/null; then gzip -dc "$local_copy" > "$tmp"; else : > "$tmp"; fi ;;
+      *) cp "$local_copy" "$tmp" ;;
+    esac
+  elif wget -q -O "$tmp" "$url" && [ -s "$tmp" ]; then
     if [ "$mode" = gz ]; then
       if gzip -t "$tmp" 2>/dev/null && gzip -dc "$tmp" > "$tmp.txt" && [ -s "$tmp.txt" ]; then
         mv "$tmp.txt" "$tmp"
@@ -146,11 +161,16 @@ spe=c_elegans
 prj="${species[$spe]}"
 echo species: "$spe" "$prj"
 
+# loaded() : true when project.xml reads the directory <$1> of the datadir (sources that are not loaded are not prepared)
+loaded() { grep -q "$1" "$intermine/project.xml"; }
+
 #################### get the genomic data ####################
 echo 'Getting genomic data'
 mkdir -vp "$datadir/fasta/$spe/genomic"
 f="$datadir/fasta/$spe/genomic/$spe.$prj.$wbrel.genomic.fa"
-if [ ! -s "$f" ]; then
+if ! loaded "fasta/$spe/genomic"; then
+  echo "no genomic FASTA source in project.xml, skipped"
+elif [ ! -s "$f" ]; then
   fetch "$base/species/$spe/$prj/$spe.$prj.$wbrel.genomic.fa.gz" "$f" gz || die "genomic FASTA"
 else
   echo "$f found, not transferring"
@@ -159,6 +179,10 @@ echo
 
 for kind in mRNA CDS
 do
+  case "$kind" in
+    mRNA) loaded "fasta/$spe/transcript" || { echo "no transcript FASTA source in project.xml, skipped"; continue; } ;;
+    CDS)  loaded "fasta/$spe/cds" || { echo "no CDS FASTA source in project.xml, skipped"; continue; } ;;
+  esac
   case "$kind" in
     mRNA) label=Transcript; dir=transcript; prefix='Transcript:' ;;
     CDS)  label=CDS;        dir=cds;        prefix='CDS:' ;;
@@ -180,18 +204,22 @@ done
 echo 'Getting gff data'
 mkdir -vp "$datadir/wormbase-gff3/raw" "$datadir/wormbase-gff3/final" "$datadir/wormbase-gff3/mapping"
 cp -v "$mappings/id_mapping.tab" "$datadir/wormbase-gff3/mapping/" || die "id_mapping.tab"
-gff="$datadir/wormbase-gff3/raw/$spe.$prj.$wbrel.gff"
-if [ ! -s "$gff" ]; then
-  echo 'transferring' "$spe.$prj.$wbrel.gff"
-  fetch "$base/species/$spe/$prj/$spe.$prj.$wbrel.annotations.gff3.gz" "$gff" gz || die "GFF3"
+if ! loaded "wormbase-gff3/final"; then
+  echo "no GFF3 source in project.xml, skipped"
 else
-  echo "$gff found"
-fi
-if [ -z "$(ls -A "$datadir/wormbase-gff3/final" 2>/dev/null)" ]; then
-  echo 'Starting GFF3 pre-processing'
-  bash "$testlab/gff3/scrape_gff3.sh" "$gff" "$datadir/wormbase-gff3/final/$spe.$prj.$wbrel.gff" || die "scrape_gff3"
-  (cd "$datadir/wormbase-gff3/final" && python3 "$testlab/gff3/exon_processing.py" "$spe.$prj.$wbrel.gff" && rm "$spe.$prj.$wbrel.gff") || die "exon_processing"
-  echo 'Done #########################'
+  gff="$datadir/wormbase-gff3/raw/$spe.$prj.$wbrel.gff"
+  if [ ! -s "$gff" ]; then
+    echo 'transferring' "$spe.$prj.$wbrel.gff"
+    fetch "$base/species/$spe/$prj/$spe.$prj.$wbrel.annotations.gff3.gz" "$gff" gz || die "GFF3"
+  else
+    echo "$gff found"
+  fi
+  if [ -z "$(ls -A "$datadir/wormbase-gff3/final" 2>/dev/null)" ]; then
+    echo 'Starting GFF3 pre-processing'
+    bash "$testlab/gff3/scrape_gff3.sh" "$gff" "$datadir/wormbase-gff3/final/$spe.$prj.$wbrel.gff" || die "scrape_gff3"
+    (cd "$datadir/wormbase-gff3/final" && python3 "$testlab/gff3/exon_processing.py" "$spe.$prj.$wbrel.gff" && rm "$spe.$prj.$wbrel.gff") || die "exon_processing"
+    echo 'Done #########################'
+  fi
 fi
 echo
 
@@ -268,6 +296,18 @@ echo
 # (wb-acedb/prep_gene_ids.py, filter_gene_refs.py). The blocks below prepare the other classes.
 ######################################################
 
+# stream_dump <Class> : the dump on stdout; chain_stream <perl script>... : the scripts as one pipe (stdin to stdout)
+stream_dump() {
+  if [ -s "$sourcedir/$1.xml.gz" ]; then gzip -dc "$sourcedir/$1.xml.gz"
+  elif [ -s "$sourcedir/$1.xml" ]; then cat "$sourcedir/$1.xml"
+  else echo "ERROR: dump $sourcedir/$1.xml(.gz) missing or empty" >&2; return 1; fi
+}
+chain_stream() {
+  local s="$1"; shift
+  if [ "$#" -eq 0 ]; then perl "$testlab/wb-acedb/$s" /dev/stdin /dev/stdout
+  else perl "$testlab/wb-acedb/$s" /dev/stdin /dev/stdout | chain_stream "$@"; fi
+}
+
 # prep_chain <name> <Class> <dir> <mapping> <prepped file> <perl script>... : dump, mapping, perl prep chain.
 # Every perl script but the last writes <dir>/<Class>.step<N>.xml; the last writes <dir>/<prepped file>.part,
 # moved to <dir>/XML/<prepped file> when it is not empty.
@@ -277,7 +317,14 @@ prep_chain() {
   echo "$name"
   mkdir -vp "$acexmldir/$dir/XML"
   put_mapping "$dir" "$mapping"
-  if [ -s "$acexmldir/$dir/XML/$out" ]; then echo "$name file processed"; echo; return 0; fi
+  if [ -s "$acexmldir/$dir/XML/$out" ] || [ -s "$acexmldir/$dir/XML/$out.gz" ]; then echo "$name file processed"; echo; return 0; fi
+  if [ "${STREAM_PREP:-0}" = 1 ]; then
+    local dst="$acexmldir/$dir/XML/$out.gz"
+    ( stream_dump "$class" | chain_stream "$@" | gzip -c > "$dst.part" ) || die "$name prep chain"
+    [ -s "$dst.part" ] && [ "$(gzip -dc "$dst.part" | head -c 100 | wc -c)" -gt 0 ] || die "$name prep wrote an empty file"
+    mv "$dst.part" "$dst"
+    echo; return 0
+  fi
   dump_to "$class" "$in" || die "dump $class"
   for script in "$@"; do
     step=$((step + 1))
@@ -331,7 +378,9 @@ ln -sfn "$datadir/worm/wormid" "$datadir/idresolver/wormid"
 echo
 
 echo 'homologene'
-if [ ! -s "$datadir/homologene/homologene.data" ];then
+if ! loaded "homologene"; then
+  echo 'no homologene source in project.xml, skipped'
+elif [ ! -s "$datadir/homologene/homologene.data" ];then
   fetch "ftp://ftp.ncbi.nih.gov/pub/HomoloGene/current/homologene.data" "$datadir/homologene/homologene.data" || die "homologene"
 fi
 echo
