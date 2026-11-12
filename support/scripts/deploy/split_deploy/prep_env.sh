@@ -43,8 +43,8 @@ copy_mapping() {
   local dir="$1"; shift
   local f
   for f in "$@"; do
-    if [ -f "$MAPPINGS/$f" ]; then cp -v "$MAPPINGS/$f" "$ACEDIR/$dir/mapping/"
-    else echo "WARNING: mapping $MAPPINGS/$f not found" >&2; fi
+    [ -f "$MAPPINGS/$f" ] || { echo "ERROR: mapping $MAPPINGS/$f not found" >&2; return 1; }
+    cp -v "$MAPPINGS/$f" "$ACEDIR/$dir/mapping/"
   done
 }
 
