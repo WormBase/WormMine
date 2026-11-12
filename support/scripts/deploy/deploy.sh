@@ -205,6 +205,19 @@ else
 fi
 echo
 
+#################### sequence ontology #################
+# project.xml loads the SOTerm items from so.obo (source "so"). The package decision used the Alliance so.obo
+# (data-version 2026-08-07, 2,409 terms: all 1,822 AceDB SO ids and all 60 Gene.biotype ids); put that file here
+# beforehand, or the current release of the Sequence Ontology is downloaded.
+mkdir -vp "$datadir""/ontology/"
+if [ ! -f "$datadir"/ontology/so.obo ];then
+  echo 'Transferring sequence ontology file'
+  wget -q -O "$datadir"/ontology/so.obo "https://raw.githubusercontent.com/The-Sequence-Ontology/SO-Ontologies/master/Ontology_Files/so.obo"
+else
+  echo 'sequence ontology file found'
+fi
+echo
+
 #################### phenotype ontology ################
 mkdir -vp "$datadir""/ontology/"
 if [ ! -f "$datadir"/ontology/phenotype_ontology.obo ];then
