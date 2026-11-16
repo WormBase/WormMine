@@ -560,6 +560,39 @@
        <property name="panther.homologues" value="10090 9606 7955 7227 4932 10116 6239 4932"/>
     </source> 
 
+   <!-- Alliance 9.2.0, C. elegans subset (support/alliance/prepare_alliance_data.py writes &datadir;/alliance/9.2.0).
+        alliance.organisms: the mine's own species; the other gene of a pair must be of an alliance.partners species.
+        Identifiers: WB:, FB:, SGD: and ZFIN: prefixes are stripped so partner genes merge with the Panther / Gene.xml
+        ones (HGNC:, MGI:, RGD: stay). Not loaded, because WormBase is the source of the data already: Alliance
+        paralogs, variants, genetic interactions, disease rows with Source WB, interaction rows with source wormbase. -->
+   <source name="alliance-orthologs" type="alliance-orthologs" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="ORTHOLOGY-ALLIANCE_COMBINED.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <property name="alliance.partners" value="9606 10090 10116 7955 7227 4932"/>
+   </source>
+   <source name="alliance-gene-descriptions" type="alliance-gene-descriptions" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="gene-descriptions.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <!-- autoDescription and goDescription repeat Gene.automatedDescription (WormBase) and are left out -->
+      <property name="alliance.descriptionFields" value="goFunctionDescription goProcessDescription goComponentDescription doDescription expressionDescription orthologyDescription"/>
+   </source>
+   <source name="alliance-molecular-interactions" type="alliance-molecular-interactions" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="molecular-interactions.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <!-- interactionSource wormbase = the WormBase interactions wb-acedb-interaction already loads; the rest is BioGRID / IntAct -->
+      <property name="alliance.skipSources" value="wormbase"/>
+   </source>
+   <source name="alliance-disease" type="alliance-disease" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="disease-alliance.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <!-- Source Alliance = the via-orthology annotations; Source WB is WormBase's own, loaded as DiseaseModelAnnotation -->
+      <property name="alliance.diseaseSources" value="Alliance"/>
+   </source>
+
 <!--
     <source name="homologene" type="homologene">
       <property name="src.data.dir" location="&datadir;/homologene"/>
