@@ -34,4 +34,15 @@ for pat in "" "--gene-ids $tmp/ids"; do
 done
 python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" --drop-objects 'chr\w+_pilon\.' --stats "$tmp/stats.json" "$here/cds_small.xml" /dev/null 2>/dev/null
 grep -q '"objects_dropped": 2' "$tmp/stats.json" || fail "objects_dropped: $(cat "$tmp/stats.json")"
+# Protein genes: Derived_genes from the Corresponding_CDS objects, one gene once, none for a CDS without a Visible gene
+python3 "$here/../add_protein_genes.py" --cds "$here/cds_genes_small.xml" --stats "$tmp/pg_stats.json" "$here/protein_genes_small.xml" "$tmp/pg_out.xml" 2>/dev/null
+[ "$(grep -c '<Derived_genes>' "$tmp/pg_out.xml")" = 2 ] || fail "expected 2 proteins with Derived_genes"
+[ "$(grep -c 'WBGene00000001' "$tmp/pg_out.xml")" = 2 ] || fail "WBGene00000001 expected for WP:CE00001 and WP:CE00003 only once each"
+grep -q 'WBGene00000555' "$tmp/pg_out.xml" || fail "gene of the second CDS missing"
+! grep -q 'WBGene00000099' "$tmp/pg_out.xml" || fail "gene tag outside Visible was used"
+grep -q '"links": 3' "$tmp/pg_stats.json" || fail "links: $(cat "$tmp/pg_stats.json")"
+# the filter then removes genes that are not loaded and keeps the rest
+python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" "$tmp/pg_out.xml" "$tmp/pg_filtered.xml" 2>/dev/null
+! grep -q 'WBGene00000555' "$tmp/pg_filtered.xml" || fail "unloaded gene survived in Derived_genes"
+grep -q 'WBGene00000001' "$tmp/pg_filtered.xml" || fail "loaded gene lost in Derived_genes"
 echo "all checks passed"
