@@ -13,7 +13,10 @@ Without the filter, the converter creates a Gene item for each such id, and that
 
 Rules
   * Only indented <Gene> elements are touched. The object start line (<Gene>WBGene1 at column 0) is not.
-  * An element is a reference when its text is an id matching --id-pattern (default WBGene\\d+). Both
+  * An element is a reference when its text is an id matching --id-pattern (default WBGene\\d+; split_deploy/prep_env.sh
+    passes \\S+$, so tier 3 ids such as CSP29.g10896 and other-species ids such as FB:FBgn0011020 or HGNC:9508, which the
+    Gene source never loads, go as well: 27 Paper, 5 Expression_cluster and 2 Disease_model_annotation ids in the
+    scratch subset). Both
     forms are handled: <Gene>ID</Gene> on one line, and <Gene>ID with child tags up to the matching
     </Gene> at the same indent (evidence, Interactor_type, ...). The children go with the reference.
   * References under Historical_gene are kept. They hold the name of a dead gene as note text

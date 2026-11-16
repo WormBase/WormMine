@@ -45,4 +45,11 @@ grep -q '"links": 3' "$tmp/pg_stats.json" || fail "links: $(cat "$tmp/pg_stats.j
 python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" "$tmp/pg_out.xml" "$tmp/pg_filtered.xml" 2>/dev/null
 ! grep -q 'WBGene00000555' "$tmp/pg_filtered.xml" || fail "unloaded gene survived in Derived_genes"
 grep -q 'WBGene00000001' "$tmp/pg_filtered.xml" || fail "loaded gene lost in Derived_genes"
+# ids that are not WBGene: kept by the default pattern, removed with the pattern prep_env.sh passes; Historical_gene stays
+python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" "$here/refs_nonwb.xml" "$tmp/nonwb_default.xml" 2>/dev/null
+grep -q 'CSP29.g10896' "$tmp/nonwb_default.xml" || fail "default pattern should leave non-WBGene ids"
+python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" --id-pattern '\S+$' "$here/refs_nonwb.xml" "$tmp/nonwb_all.xml" 2>/dev/null
+for gone in CSP29.g10896 HGNC:9508 WBPerson1; do ! grep -q "$gone" "$tmp/nonwb_all.xml" || fail "$gone not removed"; done
+grep -q 'WBGene00000001' "$tmp/nonwb_all.xml" || fail "loaded gene lost with the wide pattern"
+grep -q 'FB:FBgn0011020' "$tmp/nonwb_all.xml" || fail "Historical_gene reference removed"
 echo "all checks passed"
