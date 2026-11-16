@@ -2,8 +2,7 @@
 """Worm subset of the Alliance 9.2.0 release files for the alliance-* sources of WormMine.
 
 Keeps each file's leading comment block and column header unchanged and keeps only the data rows that
-mention a WormBase gene. Identifiers are not rewritten: the converters strip the WB:, FB:, SGD: and
-ZFIN: prefixes themselves (alliance-*_config.properties).
+mention a WormBase gene. Identifiers are not rewritten: the converters strip the WB: prefix themselves (alliance-*_config.properties).
 
     prepare_alliance_data.py <alliance data dir> <output dir> [curie prefix [taxon curie]]
 
@@ -11,8 +10,6 @@ Defaults: prefix WB, taxon NCBITaxon:6239. The Alliance data dir holds fms/ and 
 AllianceMine (agr_intermine_builder/docker/alliancemine/data).
 
 Row rule per file (0-based tab columns):
-  ORTHOLOGY-ALLIANCE_COMBINED.tsv  Gene1ID (0) or Gene2ID (4) starts with the prefix
-  molecular-interactions.tsv       geneId (0) or partnerGeneId (3) starts with the prefix
   gene-descriptions.tsv            geneId (0) starts with the prefix
   disease-alliance.tsv             Taxon (0) equals the taxon
 """
@@ -21,8 +18,6 @@ import sys
 
 # input path -> (output name, columns that carry a gene id, or None to test the taxon in column 0)
 FILES = {
-    "fms/ORTHOLOGY-ALLIANCE_COMBINED.tsv": ("ORTHOLOGY-ALLIANCE_COMBINED.tsv", (0, 4)),
-    "api/molecular-interactions.tsv": ("molecular-interactions.tsv", (0, 3)),
     "api/gene-descriptions.tsv": ("gene-descriptions.tsv", (0,)),
     "api/disease-alliance.tsv": ("disease-alliance.tsv", None),
 }

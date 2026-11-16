@@ -1,4 +1,7 @@
-converter AllianceDiseaseConverter 2930 ms
+log4j:WARN No appenders could be found for logger (org.intermine.dataconversion.DataConverter).
+log4j:WARN Please initialize the log4j system properly.
+log4j:WARN See http://logging.apache.org/log4j/1.2/faq.html#noconfig for more info.
+converter AllianceDiseaseConverter 4656 ms
 == items per class
   DataSet                      1
   DataSource                   1
