@@ -1,0 +1,80 @@
+<Feature>WBsf900001
+  <SMap>
+    <S_parent>
+      <Sequence>
+        <Sequence>CHROMOSOME_I</Sequence>
+      </Sequence>
+    </S_parent>
+  </SMap>
+  <Sequence_details>
+    <Flanking_sequences>
+      <Txt>acgtacgtacgt
+        <Txt>tgcatgcatgca</Txt>
+      </Txt>
+    </Flanking_sequences>
+  </Sequence_details>
+  <Origin>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Origin>
+  <Visible>
+    <Description>
+      <Text>test site</Text>
+    </Description>
+    <SO_term>
+      <SO_term>SO:0000409</SO_term>
+    </SO_term>
+  </Visible>
+  <Defined_by>
+    <Defined_by_paper>
+      <Paper>WBPaper00000001</Paper>
+    </Defined_by_paper>
+  </Defined_by>
+  <Associations>
+    <Associated_with_gene>
+      <Gene>WBGene00000001</Gene>
+    </Associated_with_gene>
+    <Associated_with_transcription_factor>
+      <Transcription_factor>WBTranscriptionFactor000001</Transcription_factor>
+    </Associated_with_transcription_factor>
+  </Associations>
+  <Bound_by_product_of>
+    <Gene>WBGene00000003</Gene>
+  </Bound_by_product_of>
+  <Remark>
+    <Text>kept out
+
+second paragraph after a blank line</Text>
+  </Remark>
+  <Method>
+    <Method>TF_binding_site_region</Method>
+  </Method>
+</Feature>
+
+<Feature>WBsf900002
+  <Origin>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Origin>
+  <History>
+    <Deprecated>
+      <Txt>Removed due to lack of evidence</Txt>
+    </Deprecated>
+  </History>
+  <Method>
+    <Method>history_feature</Method>
+  </Method>
+</Feature>
+
+<Feature>WBsf900003
+  <Origin>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Origin>
+  <Method>
+    <Method>SL1</Method>
+  </Method>
+</Feature>

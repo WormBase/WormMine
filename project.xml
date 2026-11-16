@@ -507,6 +507,54 @@
 		<property name="data.set" value="AceDB XML (Disease model annotation)"/>
 	</source>
 
+	<!-- WS298 extras. rearrangement after strain and gene (Strain.rearrangements, Gene.rearrangementsInside are the reverse sides),
+	     antibody after gene, expr_pattern and laboratory, person after laboratory and paper, homology_group after protein,
+	     feature after gene. Each reads the output of split_deploy/<name>.sh. -->
+	<source name="wb-acedb-rearrangement" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/rearrangement/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/rearrangement/mapping/rearrangement_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Rearrangement"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/rearrangement/wormbase-acedb-rearrangement-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Rearrangement)"/>
+	</source>
+
+	<source name="wb-acedb-antibody" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/antibody/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/antibody/mapping/antibody_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Antibody"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/antibody/wormbase-acedb-antibody-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Antibody)"/>
+	</source>
+
+	<source name="wb-acedb-person" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/person/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/person/mapping/person_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Person"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/person/wormbase-acedb-person-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Person)"/>
+	</source>
+
+	<source name="wb-acedb-homology_group" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/homology_group/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/homology_group/mapping/homology_group_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="HomologyGroup"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/homology_group/wormbase-acedb-homology_group-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Homology group)"/>
+	</source>
+
+	<source name="wb-acedb-feature" type="wormbase-acedb" dump="false">
+		<property name="src.data.dir" location="&datadir;/wormbase-acedb/feature/XML" />
+		<property name="mapping.file" value="&datadir;/wormbase-acedb/feature/mapping/feature_mapping.properties" />
+		<property name="key.file" value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+		<property name="source.class" value="Feature"/>
+		<property name="rejects.file" value="&datadir;/wormbase-acedb/feature/wormbase-acedb-feature-rejects.xml"/>
+		<property name="data.set" value="AceDB XML (Feature)"/>
+	</source>
+
 	<!-- Interactions: curated (93,293) and predicted WormNet (388,679) are separate sources with their own input
 	     directories and mappings (interaction.sh splits the dump). Predicted last so it can be left out. -->
 	<source name="wb-acedb-interaction" type="wormbase-acedb" dump="false">

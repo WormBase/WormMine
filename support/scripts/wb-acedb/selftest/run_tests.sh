@@ -1,5 +1,5 @@
 #!/bin/bash
-# Self-test for prep_gene_ids.py and filter_gene_refs.py on the fixtures in this directory.
+# Self-test for prep_gene_ids.py, filter_gene_refs.py, prep_person.py, prep_homology_group.py and prep_feature.py on the fixtures in this directory.
 # usage: run_tests.sh      exits non-zero on the first failed check
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -34,4 +34,34 @@ for pat in "" "--gene-ids $tmp/ids"; do
 done
 python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" --drop-objects 'chr\w+_pilon\.' --stats "$tmp/stats.json" "$here/cds_small.xml" /dev/null 2>/dev/null
 grep -q '"objects_dropped": 2' "$tmp/stats.json" || fail "objects_dropped: $(cat "$tmp/stats.json")"
+
+# Person: public profile only, invalid persons dropped, references to dropped persons removed
+python3 "$here/../prep_person.py" --stats "$tmp/person_stats.json" "$here/person_small.xml" "$tmp/person_out.xml" 2>/dev/null
+[ "$(grep -c '^<Person>' "$tmp/person_out.xml")" = 2 ] || fail "expected 2 persons"
+! grep -q 'WBPerson900003' "$tmp/person_out.xml" || fail "invalid person or a reference to it survived"
+for gone in example.org/bio test.person@ old.address@ '<Email>' '<Street_address>' '<Tracking>' '<Comment>' Worked_with '<Supervised>' Curator_confirmed Not_paper Possibly_publishes_as 'Postdoc' '<Phd>'; do
+  ! grep -q -- "$gone" "$tmp/person_out.xml" || fail "person data kept: $gone"
+done
+for kept in 0000-0000-0000-0001 'Example University' Canada https://example.org/lab '<Principal_investigator>' '<Person>WBPerson900002' WBPaper00000001 WBPaper00000002 '<Laboratory>ZZ'; do
+  grep -q -- "$kept" "$tmp/person_out.xml" || fail "person data lost: $kept"
+done
+grep -q '"invalid_dropped": 1' "$tmp/person_stats.json" || fail "person stats: $(cat "$tmp/person_stats.json")"
+
+# Homology_group: CE proteins that are loaded only, groups without one dropped
+printf 'CE00001\nCE00003\n' > "$tmp/protein_ids"
+python3 "$here/../prep_homology_group.py" --protein-ids "$tmp/protein_ids" --stats "$tmp/hg_stats.json" "$here/homology_group_small.xml" "$tmp/hg_out.xml" 2>/dev/null
+[ "$(grep -c '^<Homology_group>' "$tmp/hg_out.xml")" = 1 ] || fail "expected 1 group"
+grep -q 'CE00001' "$tmp/hg_out.xml" || fail "loaded CE protein lost"
+for gone in CE99999 JA00001 ENSEMBL COG9002 COG9003 COG9004; do ! grep -q "$gone" "$tmp/hg_out.xml" || fail "$gone kept"; done
+grep -q '"ce_refs": 3' "$tmp/hg_stats.json" || fail "homology stats: $(cat "$tmp/hg_stats.json")"
+
+# Feature: history features dropped, only the mapped blocks kept; --drop-methods replaces the list
+python3 "$here/../prep_feature.py" --stats "$tmp/feat_stats.json" "$here/feature_small.xml" "$tmp/feat_out.xml" 2>/dev/null
+[ "$(grep -c '^<Feature>' "$tmp/feat_out.xml")" = 2 ] || fail "expected 2 features"
+[ "$(grep -c '^</Feature>' "$tmp/feat_out.xml")" = 2 ] || fail "object closed twice or not at all (blank line inside an object)"
+! grep -q 'WBsf900002' "$tmp/feat_out.xml" || fail "history feature kept"
+for gone in Flanking SMap Defined_by Remark Transcription_factor acgtacgt 'second paragraph'; do ! grep -q "$gone" "$tmp/feat_out.xml" || fail "feature data kept: $gone"; done
+for kept in 'test site' SO:0000409 'Associated_with_gene' 'Bound_by_product_of' WBGene00000001 WBGene00000003 TF_binding_site_region; do grep -q -- "$kept" "$tmp/feat_out.xml" || fail "feature data lost: $kept"; done
+python3 "$here/../prep_feature.py" --drop-methods SL1,history_feature "$here/feature_small.xml" "$tmp/feat_out2.xml" 2>/dev/null
+[ "$(grep -c '^<Feature>' "$tmp/feat_out2.xml")" = 1 ] || fail "--drop-methods"
 echo "all checks passed"
