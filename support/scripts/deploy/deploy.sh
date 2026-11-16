@@ -15,6 +15,7 @@
 #                   relative path, as <path> or <path>.gz. Without SEED_DIR a failed download stops the script.
 #   FTP_DIR         local copy of the release downloads (the files of downloads.wormbase.org/releases/<WSnnn>/species/*/*
 #                   and ONTOLOGY/*, flat, by file name). A file found there is used instead of a download.
+#   UNIPROT_TAXA, UNIPROT_RAW, INTERPRO_URL   see uniprot.sh (UniProt and InterPro downloads)
 #   SKIP_SPLIT      1 = do not run split_deploy/*.sh at the end
 #   STREAM_PREP     1 = run the prep chains of the small classes as pipes and write <prepped file>.gz (no unpacked dump on disk;
 #                   the source reads .xml.gz). Default 0: plain files, as before.
@@ -382,6 +383,17 @@ if ! loaded "homologene"; then
   echo 'no homologene source in project.xml, skipped'
 elif [ ! -s "$datadir/homologene/homologene.data" ];then
   fetch "ftp://ftp.ncbi.nih.gov/pub/HomoloGene/current/homologene.data" "$datadir/homologene/homologene.data" || die "homologene"
+fi
+echo
+
+################### UniProt, InterPro, protein2ipr ##################
+# uniprot.sh downloads the UniProt XML of the organisms of the uniprot-worm source, InterPro (interpro.xml, interpro2go) and
+# the lines of protein2ipr.dat for the accessions of those UniProt files (the full file is never stored). See uniprot.sh.
+echo 'UniProt and InterPro'
+if ! loaded "uniprot-worm"; then
+  echo 'no uniprot-worm source in project.xml, skipped'
+else
+  DATADIR="$datadir" bash "$testlab/deploy/uniprot.sh" || die "uniprot.sh failed"
 fi
 echo
 

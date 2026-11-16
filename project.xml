@@ -554,6 +554,50 @@
       </source>
 -->
 
+	<!-- UniProt, InterPro and protein2ipr. Load after wb-acedb-gene, wb-acedb-protein and the protein FASTA sources (the proteins
+	     and genes merge with theirs) and after wb-acedb-paper (publications merge on pubMedId). Data: support/scripts/deploy/uniprot.sh.
+
+	     uniprot-worm is the uniprot source with one change: for the organisms that have protein-id-dbref in
+	     uniprot-worm_config.properties, a UniProt entry becomes the Protein with the WormBase protein id that UniProt lists for
+	     it (primaryIdentifier CE00001, BM00002, CBP01857 ...), so it merges with the WormBase Protein instead of making a
+	     second one. Genes are resolved to WormBase gene ids (WBGene), so they merge with the wormbase-acedb genes.
+	     Entries without a WormBase protein id (2.5 percent for C. elegans) become Proteins keyed on the UniProt entry name; for the other
+	     organisms they are skipped (linked-only). Only these four organisms: WormBase maps UniProt accessions to the proteins of
+	     C. elegans, C. briggsae, B. malayi and S. ratti only, and UniProt lists no WormBase protein ids for the other nematodes. -->
+	<source name="uniprot-worm" type="uniprot-worm">
+		<property name="uniprot.organisms" value="&c_elegans_taxon_id; &c_briggsae_taxon_id; &b_malayi_taxon_id; &s_ratti_taxon_id;"/>
+		<property name="src.data.dir" location="&datadir;/uniprot"/>
+		<!-- 435 C. elegans entries are fragments; their WormBase proteins would otherwise get no UniProt data -->
+		<property name="loadfragments" value="true"/>
+	</source>
+
+	<!-- names and definitions of the UniProt keywords that uniprot-worm links to the proteins -->
+	<source name="uniprot-keywords" type="uniprot-keywords">
+		<property name="src.data.dir" location="&datadir;/uniprot"/>
+		<property name="src.data.dir.includes" value="keywlist.xml"/>
+	</source>
+
+	<source name="interpro" type="interpro">
+		<property name="src.data.dir" location="&datadir;/interpro"/>
+		<!-- the directory also holds protein2ipr.dat.gz, interpro2go and the accession list -->
+		<property name="src.data.dir.includes" value="interpro.xml"/>
+	</source>
+
+	<source name="interpro-go" type="interpro-go">
+		<property name="src.data.dir" location="&datadir;/interpro"/>
+		<property name="src.data.dir.includes" value="interpro2go"/>
+	</source>
+
+	<!-- Must come after uniprot-worm and the WormBase protein sources: it reads the loaded proteins (accession and
+	     primaryIdentifier) from the object store and attaches the regions to each protein that carries the accession.
+	     protein2ipr.dat.gz holds only the lines of the loaded organisms' accessions (uniprot.sh). -->
+	<source name="protein2ipr-worm" type="protein2ipr-worm">
+		<property name="src.data.dir" location="&datadir;/interpro"/>
+		<property name="src.data.dir.includes" value="protein2ipr.dat.gz"/>
+		<property name="protein2ipr.organisms" value="&c_elegans_taxon_id; &c_briggsae_taxon_id; &b_malayi_taxon_id; &s_ratti_taxon_id;"/>
+		<property name="osAlias" value="os.production"/>
+	</source>
+
    <source name="panther" type="panther" dump="false">
       <property name="src.data.dir" location="&datadir;/panther"/>
        <property name="panther.organisms" value="6239"/>
