@@ -15,7 +15,7 @@
 #                   relative path, as <path> or <path>.gz. Without SEED_DIR a failed download stops the script.
 #   FTP_DIR         local copy of the release downloads (the files of downloads.wormbase.org/releases/<WSnnn>/species/*/*
 #                   and ONTOLOGY/*, flat, by file name). A file found there is used instead of a download.
-#   SKIP_SPLIT      1 = do not run split_deploy/*.sh at the end
+#   SKIP_SPLIT      1 = do not run split_deploy/*.sh at the end (gene, RNAi and the other large classes are prepared there)
 #   STREAM_PREP     1 = run the prep chains of the small classes as pipes and write <prepped file>.gz (no unpacked dump on disk;
 #                   the source reads .xml.gz). Default 0: plain files, as before.
 #   KEEP_RAW        1 = keep the unpacked dumps and intermediate files of the prep chains (default: removed)
@@ -342,7 +342,7 @@ prep_chain() {
 prep_chain 'anatomy_term' Anatomy_term anatomy_term anatomy_term_mapping.properties Anatomy_term_prepped.xml prep_anatomy_term.pl
 prep_chain 'life stage' Life_stage life_stage life_stage_mapping.properties purified_life_stage.xml purify_xace.pl
 prep_chain 'phenotype' Phenotype phenotype phenotype_mapping.properties purified_phenotype.xml purify_xace.pl
-prep_chain 'RNAi' RNAi RNAi RNAi_mapping.properties prepped_clean_RNAi.xml prep_RNAi.pl prep_wb-acedb-RNAi.pl
+# RNAi is prepared by split_deploy/rnai.sh (it needs gene/gene_ids.txt to drop references to genes that are not loaded)
 prep_chain 'molecule' Molecule molecule molecule_mapping.properties prepped_molecule.xml prep_molecule.pl
 prep_chain 'SO term' SO_term so_term so_term_mapping.properties prepped_so_term.xml prepped_so_term.pl
 prep_chain 'WBProcess' WBProcess wbprocess wbprocess_mapping.properties prepped_wbprocess.xml prepped_wbprocess.pl
@@ -386,12 +386,12 @@ fi
 echo
 
 ################### split_deploy ##################
-# gene.sh first (it writes gene/gene_ids.txt, the gene filter of the others); transcript.sh before variation.sh
+# gene.sh first (it writes gene/gene_ids.txt, the gene filter of the others, RNAi included); transcript.sh before variation.sh
 # (the Allele source reads transcript/transcript_ids.txt).
 if [ "${SKIP_SPLIT:-0}" != 1 ]; then
   export DATADIR="$datadir" SOURCEDIR="$sourcedir" INTERMINE="$intermine"
   for s in gene paper laboratory transcript cds protein variation strain transgene construct \
-           disease_model_annotation operon gene_class expression_pattern expression_cluster interaction
+           disease_model_annotation operon gene_class expression_pattern expression_cluster interaction rnai
   do
     echo "=== split_deploy/$s.sh"
     bash "$testlab/deploy/split_deploy/$s.sh" "$wbrel" || die "split_deploy/$s.sh failed"
