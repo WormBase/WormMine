@@ -83,4 +83,10 @@ for kept in 'test site' SO:0000409 'Associated_with_gene' 'Bound_by_product_of' 
 grep -q 'SO:0000167' "$tmp/feat_out.xml" && ! grep -q 'SO:0001240' "$tmp/feat_out.xml" || fail "obsolete SO id TSS_region not replaced"
 python3 "$here/../prep_feature.py" --drop-methods SL1,history_feature "$here/feature_small.xml" "$tmp/feat_out2.xml" 2>/dev/null
 [ "$(grep -c '^<Feature>' "$tmp/feat_out2.xml")" = 1 ] || fail "--drop-methods"
+# project.xml: every source property of a local converter reaches a setter (a misspelt one is silently ignored).
+# Needs the wormmine-bio-sources checkout: BIO_SOURCES=<dir> (skipped when unset)
+if [ -n "${BIO_SOURCES:-}" ]; then
+  python3 -I "$here/../../check_project_properties.py" "$here/../../../../project.xml" "$BIO_SOURCES" \
+    || fail "project.xml property matches no converter setter"
+fi
 echo "all checks passed"
