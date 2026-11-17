@@ -105,6 +105,8 @@ LABEL version="${WORMBASE_RELEASE}"
 
 # ============================================
 # Install Runtime Dependencies
+# perl-xml-simple, perl-html-parser and perl-libwww: the prep scripts (support/scripts/wb-acedb, deploy.sh) run in
+# this stage; the cpanm modules of the builder stage are not copied here.
 # ============================================
 RUN apk add --no-cache \
     bash \
@@ -114,6 +116,9 @@ RUN apk add --no-cache \
     perl \
     perl-dev \
     perl-app-cpanminus \
+    perl-xml-simple \
+    perl-html-parser \
+    perl-libwww \
     python3 \
     py3-pip \
     shadow \

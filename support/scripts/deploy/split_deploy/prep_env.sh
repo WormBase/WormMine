@@ -52,7 +52,8 @@ copy_mapping() {
 # Protein objects with these ids are dropped, not just stripped of their gene reference.
 PILON_ID='chr\w+_pilon\.'
 # drop_gene_refs [filter_gene_refs.py options] : stdin to stdout without references to genes that the Gene source
-# does not load. Extra options go to filter_gene_refs.py (cds.sh and protein.sh pass --drop-objects "$PILON_ID").
+# does not load, whatever the id looks like (WBGene..., tier 3 ids such as CSP29.g10896, other species such as FB:FBgn... or
+# HGNC:...; GENE_ID_PATTERN overrides). Extra options go to filter_gene_refs.py (cds.sh and protein.sh pass --drop-objects "$PILON_ID").
 drop_gene_refs() {
   if [ ! -s "$GENE_IDS" ]; then
     if [ "${ALLOW_UNFILTERED:-0}" = 1 ]; then
@@ -62,7 +63,8 @@ drop_gene_refs() {
     fi
     echo "ERROR: $GENE_IDS missing, run gene.sh first (or set ALLOW_UNFILTERED=1)" >&2; return 1
   fi
-  python3 "$SCRIPTS/filter_gene_refs.py" --gene-ids "$GENE_IDS" --stats "${GENE_FILTER_STATS:-/dev/null}" "$@"
+  python3 "$SCRIPTS/filter_gene_refs.py" --gene-ids "$GENE_IDS" --id-pattern "${GENE_ID_PATTERN:-\\S+\$}" \
+    --stats "${GENE_FILTER_STATS:-/dev/null}" "$@"
 }
 
 # text_prep [args] : the dump on stdin, CDATA-wrapped text on stdout (prep_acedb_text.pl works on files)

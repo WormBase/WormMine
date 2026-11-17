@@ -1,0 +1,16 @@
+<Paper>WBPaper00000009
+  <Refers_to>
+    <Gene>WBGene00000001</Gene>
+    <Gene>CSP29.g10896
+      <Curator_confirmed>
+        <Person>WBPerson1</Person>
+      </Curator_confirmed>
+    </Gene>
+    <Gene>HGNC:9508</Gene>
+  </Refers_to>
+  <Historical_gene>
+    <Gene>FB:FBgn0011020
+      <Txt>old name</Txt>
+    </Gene>
+  </Historical_gene>
+</Paper>
