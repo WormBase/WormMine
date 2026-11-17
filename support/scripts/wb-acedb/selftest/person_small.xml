@@ -1,0 +1,130 @@
+<Person>WBPerson900001
+  <DB_info>
+    <Database>
+      <Database>ORCID
+        <Database_field>Accession_number
+          <Text>0000-0000-0000-0001</Text>
+        </Database_field>
+      </Database>
+    </Database>
+  </DB_info>
+  <Name>
+    <First_name>
+      <Txt>Test</Txt>
+    </First_name>
+    <Last_name>
+      <Person_name>Person</Person_name>
+    </Last_name>
+    <Standard_name>
+      <Person_name>Test Person</Person_name>
+    </Standard_name>
+  </Name>
+  <Laboratory>
+    <Laboratory>ZZ</Laboratory>
+  </Laboratory>
+  <Address>
+    <Street_address>
+      <Txt>1 Example Street</Txt>
+    </Street_address>
+    <Country>
+      <Txt>Canada</Txt>
+    </Country>
+    <Institution>
+      <Txt>Example University; Edmonton AB, Canada</Txt>
+    </Institution>
+    <Email>
+      <Txt>test.person@example.org</Txt>
+    </Email>
+    <Web_page>
+      <Txt>https://example.org/lab</Txt>
+      <Txt>https://example.org/bio?mail=test.person@example.org</Txt>
+    </Web_page>
+  </Address>
+  <Comment>
+    <Txt>moved to another institute</Txt>
+  </Comment>
+  <Tracking>
+    <Last_verified>
+      <Date>2025-04-02</Date>
+    </Last_verified>
+    <Old_address>
+      <Date>2005-08-09
+        <Email>
+          <Txt>old.address@example.org</Txt>
+        </Email>
+      </Date>
+    </Old_address>
+    <Status>
+      <Valid></Valid>
+    </Status>
+  </Tracking>
+  <Principal_investigator></Principal_investigator>
+  <Lineage>
+    <Supervised_by>
+      <Person>WBPerson900002
+        <Phd>
+          <Date>1999</Date>
+        </Phd>
+      </Person>
+      <Person>WBPerson900003
+        <Postdoc>
+          <Date>2004</Date>
+        </Postdoc>
+      </Person>
+    </Supervised_by>
+    <Supervised>
+      <Person>WBPerson900004
+        <Phd>
+          <Date>2010</Date>
+        </Phd>
+      </Person>
+    </Supervised>
+    <Worked_with>
+      <Person>WBPerson900002
+        <Coauthor></Coauthor>
+      </Person>
+    </Worked_with>
+  </Lineage>
+  <Publication>
+    <Paper>
+      <Paper>WBPaper00000001
+        <Curator_confirmed>
+          <Person>WBPerson900002</Person>
+        </Curator_confirmed>
+      </Paper>
+      <Paper>WBPaper00000002</Paper>
+    </Paper>
+    <Not_paper>
+      <Paper>WBPaper00000003</Paper>
+    </Not_paper>
+    <Possibly_publishes_as>
+      <Author>Person T</Author>
+    </Possibly_publishes_as>
+  </Publication>
+</Person>
+
+<Person>WBPerson900002
+  <Name>
+    <Standard_name>
+      <Person_name>Valid Supervisor</Person_name>
+    </Standard_name>
+  </Name>
+  <Tracking>
+    <Status>
+      <Valid></Valid>
+    </Status>
+  </Tracking>
+</Person>
+
+<Person>WBPerson900003
+  <Name>
+    <Standard_name>
+      <Person_name>Invalid Shell</Person_name>
+    </Standard_name>
+  </Name>
+  <Tracking>
+    <Status>
+      <Invalid></Invalid>
+    </Status>
+  </Tracking>
+</Person>
