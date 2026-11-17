@@ -74,6 +74,11 @@ second paragraph after a blank line</Text>
       <Species>Caenorhabditis elegans</Species>
     </Species>
   </Origin>
+  <Visible>
+    <SO_term>
+      <SO_term>SO:0001240</SO_term>
+    </SO_term>
+  </Visible>
   <Method>
     <Method>SL1</Method>
   </Method>

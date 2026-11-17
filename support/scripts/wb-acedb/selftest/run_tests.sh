@@ -62,6 +62,7 @@ python3 "$here/../prep_feature.py" --stats "$tmp/feat_stats.json" "$here/feature
 ! grep -q 'WBsf900002' "$tmp/feat_out.xml" || fail "history feature kept"
 for gone in Flanking SMap Defined_by Remark Transcription_factor acgtacgt 'second paragraph'; do ! grep -q "$gone" "$tmp/feat_out.xml" || fail "feature data kept: $gone"; done
 for kept in 'test site' SO:0000409 'Associated_with_gene' 'Bound_by_product_of' WBGene00000001 WBGene00000003 TF_binding_site_region; do grep -q -- "$kept" "$tmp/feat_out.xml" || fail "feature data lost: $kept"; done
+grep -q 'SO:0000167' "$tmp/feat_out.xml" && ! grep -q 'SO:0001240' "$tmp/feat_out.xml" || fail "obsolete SO id TSS_region not replaced"
 python3 "$here/../prep_feature.py" --drop-methods SL1,history_feature "$here/feature_small.xml" "$tmp/feat_out2.xml" 2>/dev/null
 [ "$(grep -c '^<Feature>' "$tmp/feat_out2.xml")" = 1 ] || fail "--drop-methods"
 echo "all checks passed"

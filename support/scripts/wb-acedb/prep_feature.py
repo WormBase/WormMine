@@ -10,6 +10,7 @@ This filter
     to their successors; nothing links to them. --drop-methods replaces the list (comma separated Method values, for
     example to leave out the RNA-seq defined SL1, SL2, polyA_site, transcription_end_site, TSS_region and
     DNaseI_hypersensitive_site features, which are 83 percent of the objects);
+  * replaces the SO id SO:0001240 (TSS_region, merged into promoter SO:0000167 in the current so.obo) by SO:0000167;
   * drops everything the mapping does not read. The flanking sequences (Sequence_details/Flanking_sequences, 98.6 percent
     of the objects), the source locations (tile-relative, no Chromosome reference), the 2.3 million Defined_by_analysis ids
     and the remarks (83.7 percent are the same sentence about RNA-seq reads) never reach the converter or the database.
@@ -30,6 +31,11 @@ METHOD = re.compile(r'^    <Method>\s*(\S+?)\s*</Method>')
 KEEP_TOP = {'Name', 'Visible', 'Method', 'Origin', 'Score', 'Bound_by_product_of'}
 KEEP_SUB = {('Associations', 'Associated_with_gene')}
 DEFAULT_DROP = 'history_feature,history'
+# SO terms that WS298 uses and the current so.obo has made obsolete, with the term they were merged into. The OBO source
+# does not load obsolete terms, so a Feature would otherwise point to an SOTerm that has no name or ontology.
+# SO:0001240 TSS_region: "Merged into promoter (SO:0000167) on 11 Feb 2021" (73,499 features).
+SO_REPLACE = {'SO:0001240': 'SO:0000167'}
+SO_LINE = re.compile(r'^(\s+<SO_term>)\s*(SO:\d+)\s*(</SO_term>)$')
 
 
 def open_in(path):
@@ -88,6 +94,9 @@ def reduce_object(block):
             if m:
                 method = m.group(1)
         if top in KEEP_TOP:
+            m = SO_LINE.match(line)
+            if m and m.group(2) in SO_REPLACE:
+                line = m.group(1) + SO_REPLACE[m.group(2)] + m.group(3)
             out.append(line)
             continue
         if indent == 4:
