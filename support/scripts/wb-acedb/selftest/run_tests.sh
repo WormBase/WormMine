@@ -89,4 +89,31 @@ if [ -n "${BIO_SOURCES:-}" ]; then
   python3 -I "$here/../../check_project_properties.py" "$here/../../../../project.xml" "$BIO_SOURCES" \
     || fail "project.xml property matches no converter setter"
 fi
+# Protein prep: molecular weight in daltons (WormBase gives kDa), CDS prefix; the nested Protein (homology) is not touched
+perl "$here/../prep_wb-acedb-protein.pl" "$here/protein_small.xml" "$tmp/protein_out.xml"
+grep -q '<Float>29200$' "$tmp/protein_out.xml" || fail "molecular weight not converted to Da: $(grep -A1 Molecular "$tmp/protein_out.xml" | head -3)"
+grep -q '<Float>5000$' "$tmp/protein_out.xml" || fail "integer molecular weight not converted"
+grep -q '<Float>5.3$' "$tmp/protein_out.xml" || fail "a Float outside Molecular_weight changed"
+grep -q '<CDS>CDS:T01A1.1</CDS>' "$tmp/protein_out.xml" || fail "CDS prefix"
+
+# UniProt canonical protein: the WormBase isoform whose sequence equals the UniProt canonical one (md5, then length)
+python3 -I "$here/../../deploy/canonical_proteins.py" "$tmp/canon.tsv" --fasta "$here/canonical_small.fa" --uniprot "$here/canonical_small_uniprot.xml" 2>/dev/null
+grep -qx $'P00001\tCE00002\tmd5' "$tmp/canon.tsv" || fail "P00001 canonical is the second isoform: $(cat "$tmp/canon.tsv")"
+! grep -q $'P00001\tCE00001' "$tmp/canon.tsv" || fail "first isoform marked canonical"
+grep -qx $'P00003\tCE00003\tmd5' "$tmp/canon.tsv" || fail "single protein with identical sequence"
+[ "$(wc -l < "$tmp/canon.tsv")" = 2 ] || fail "expected 2 canonical rows: $(cat "$tmp/canon.tsv")"
+
+# Protein.pathways input: accession replaced by every protein that carries it
+printf 'P00001\tR-CEL-1\turl\tPathway one\tIEA\tCaenorhabditis elegans\nP00003\tR-CEL-2\turl\tPathway two\tIEA\tCaenorhabditis elegans\nP00001\tR-HSA-1\turl\tHuman\tIEA\tHomo sapiens\nP00009\tR-CEL-3\turl\tGCRP only\tIEA\tCaenorhabditis elegans\n' > "$tmp/u2r.txt"
+python3 -I "$here/../../../pubreact/protein_reactome.py" "$tmp/u2r.txt" "$here/protein_small.xml" > "$tmp/p2r.txt" 2>/dev/null
+[ "$(cut -f1,2 "$tmp/p2r.txt" | sort | tr '\t\n' '  ')" = "CE00001 R-CEL-1 CE00002 R-CEL-1 CE00003 R-CEL-2 " ] || fail "protein reactome rows: $(cat "$tmp/p2r.txt")"
+# Papers without a PMID get the PMID of the cached PubMed record with their DOI (own DOI only, not DOIs of the cited papers,
+# and not a PMID that another paper has)
+mkdir "$tmp/cache"; gzip -c "$here/pubmed_cache_small.xml" > "$tmp/cache/pubmed_000000.xml.gz"; gzip -c "$here/paper_pmid_small.xml" > "$tmp/paper_in.xml.gz"
+python3 -I "$here/../../../pubreact/paper_pmid_from_doi.py" "$tmp/cache" "$tmp/paper_in.xml.gz" "$tmp/paper_out.xml.gz" 2>/dev/null
+zcat "$tmp/paper_out.xml.gz" > "$tmp/paper_out.xml"
+[ "$(awk 'BEGIN{RS="";ORS="\n\n"} /^<Paper>WBPaper00000001/' "$tmp/paper_out.xml" | grep -c '<Text>10542406</Text>')" = 1 ] || fail "WBPaper00000001 got no PMID"
+[ "$(grep -c 'MEDLINE' "$tmp/paper_out.xml")" = 2 ] || fail "expected 2 MEDLINE blocks (one added): $(grep -c MEDLINE "$tmp/paper_out.xml")"
+! grep -q '<Text>333</Text>' "$tmp/paper_out.xml" || fail "PMID of a paper that only cites the DOI was used"
+[ "$(grep -c '^<Paper>' "$tmp/paper_out.xml")" = 4 ] || fail "paper objects lost"
 echo "all checks passed"

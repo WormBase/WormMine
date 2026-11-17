@@ -1,0 +1,40 @@
+<Paper>WBPaper00000001
+  <Name>
+    <Text>cgc1</Text>
+    <Text>doi10.1016/S0968-0004(99)01467-X</Text>
+  </Name>
+  <Status>
+    <Valid></Valid>
+  </Status>
+</Paper>
+
+<Paper>WBPaper00000002
+  <Name>
+    <Text>cgc2</Text>
+    <Text>doi10.1000/has-pmid</Text>
+  </Name>
+  <DB_info>
+    <Database>
+      <Database>MEDLINE
+        <Database_field>PMID
+          <Text>222</Text>
+        </Database_field>
+      </Database>
+    </Database>
+  </DB_info>
+</Paper>
+
+<Paper>WBPaper00000003
+  <Name>
+    <Text>cgc3</Text>
+    <Text>doi10.1000/taken</Text>
+  </Name>
+</Paper>
+
+<Paper>WBPaper00000004
+  <Name>
+    <Text>cgc4</Text>
+    <Text>doi10.1000/cited-only</Text>
+  </Name>
+</Paper>
+
