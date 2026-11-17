@@ -398,14 +398,15 @@ fi
 echo
 
 ################### split_deploy ##################
-# gene.sh first (it writes gene/gene_ids.txt, the gene filter of the others, RNAi included); transcript.sh before variation.sh
+# pubreact.sh needs gene.sh and the Gene, Paper and Interaction dumps; it downloads Reactome, BioGRID and IntAct and
+# fetches PubMed. gene.sh first (it writes gene/gene_ids.txt, the gene filter of the others, RNAi included); transcript.sh before variation.sh
 # (the Allele source reads transcript/transcript_ids.txt); protein.sh after cds.sh (it reads the prepped CDS) and before
 # homology_group.sh (the protein ids it keeps).
 if [ "${SKIP_SPLIT:-0}" != 1 ]; then
   export DATADIR="$datadir" SOURCEDIR="$sourcedir" INTERMINE="$intermine"
   for s in gene paper laboratory transcript cds protein variation strain transgene construct \
            disease_model_annotation operon gene_class expression_pattern expression_cluster interaction rnai \
-           rearrangement antibody person homology_group feature alliance
+           rearrangement antibody person homology_group feature alliance pubreact
   do
     # alliance needs the AllianceMine data dir (ALLIANCE_SRC, see split_deploy/alliance.sh); optional
     if [ "$s" = alliance ] && [ -z "${ALLIANCE_SRC:-}" ]; then echo "=== split_deploy/alliance.sh skipped (ALLIANCE_SRC not set)"; continue; fi
