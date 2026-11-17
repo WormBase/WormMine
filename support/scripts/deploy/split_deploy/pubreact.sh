@@ -86,7 +86,11 @@ echo 'pubmed'
 if [ -n "${PUBMED_CACHE:-}" ] && [ -d "$PUBMED_CACHE" ]; then cp -n "$PUBMED_CACHE"/pubmed_*.xml.gz "$DATADIR/pubmed/"; fi
 # InterPro (68,700 PMIDs) and UniProt cite PMIDs too (uniprot.sh runs before this script in deploy.sh); the stub Publications of
 # the interpro and uniprot-worm sources stay without title and abstract when their PMIDs are not in the cache
-extra=("$DATADIR"/intact/caeel*.xml "$DATADIR"/uniprot/*_uniprot_*.xml "$DATADIR"/interpro/interpro.xml)
+# IntAct experiments whose paper IntAct gives by DOI only (WS298: boxem-2012-1): the PMID of the PubMed record with that DOI (cache, or
+# the NCBI ID Converter with DOI_RESOLVE=idconv) so that worm-ppi and worm-pubmed fill the Publication; else the experiment's full name
+# as the title of the DOI-only Publication (worm-ppi property ppi.doi.pmid). The PMIDs join the list that is fetched below.
+python3 -I "$PR/intact_doi_pmid.py" "$DATADIR/pubmed" "$work/dumps/Paper.xml.gz" "$DATADIR/ppi/intact_doi_pmid.tsv" "$DATADIR"/intact/caeel*.xml
+extra=("$DATADIR"/intact/caeel*.xml "$DATADIR"/uniprot/*_uniprot_*.xml "$DATADIR"/interpro/interpro.xml "$DATADIR/ppi/intact_doi_pmid.tsv")
 python3 -I "$PR/make_pmid_list.py" "$work/dumps/Paper.xml.gz" "$biogrid" "${extra[@]}" > "$work/pmids.txt"
 echo "pubmed: $(wc -l < "$work/pmids.txt") PMIDs requested from eutils efetch" >> "$log"
 python3 -I "$PR/fetch_pubmed.py" "$work/pmids.txt" "$DATADIR/pubmed"

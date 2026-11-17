@@ -2,7 +2,7 @@
 """PMID list for fetch_pubmed.py: every PubMed id of the WormBase papers, plus the ids of the other sources that create
 Publication stubs and are given as extra files (BioGRID tab3: column "Publication Source"; IntAct PSI-MI XML: bibref
 primaryRef; UniProt XML: citation dbReference type PubMed; InterPro XML: db_xref db PUBMED, about 68,700 PMIDs, the main
-source of such stubs). A PMID that is not in the cache leaves the stub Publication that
+source of such stubs; intact_doi_pmid.tsv: column 2). A PMID that is not in the cache leaves the stub Publication that
 the source creates without title and abstract.
 
 usage: make_pmid_list.py <Paper.xml.gz> [extra input files ...] > pmids.txt
@@ -27,7 +27,11 @@ with gzip.open(sys.argv[1], "rt", encoding="utf-8", errors="replace") as f:
 for path in sys.argv[2:]:
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
-            if path.endswith(".txt"):
+            if path.endswith("intact_doi_pmid.tsv"):
+                cols = line.rstrip("\n").split("\t")
+                if len(cols) > 1 and cols[1].isdigit():
+                    ids.add(cols[1])
+            elif path.endswith(".txt"):
                 cols = line.rstrip("\n").split("\t")
                 if len(cols) > 14 and cols[14].startswith("PUBMED:"):
                     ids.add(cols[14][7:])

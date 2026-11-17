@@ -116,4 +116,16 @@ zcat "$tmp/paper_out.xml.gz" > "$tmp/paper_out.xml"
 [ "$(grep -c 'MEDLINE' "$tmp/paper_out.xml")" = 2 ] || fail "expected 2 MEDLINE blocks (one added): $(grep -c MEDLINE "$tmp/paper_out.xml")"
 ! grep -q '<Text>333</Text>' "$tmp/paper_out.xml" || fail "PMID of a paper that only cites the DOI was used"
 [ "$(grep -c '^<Paper>' "$tmp/paper_out.xml")" = 4 ] || fail "paper objects lost"
+# IntAct experiments whose paper is given by DOI only: the PMID from the cache, else the title, except for a DOI that a WormBase paper
+# has (a WormBase paper of paper_pmid_small.xml has doi 10.1000/cited-only, which the cache holds only as a cited reference; two titles for one Publication abort the integration)
+python3 -I "$here/../../../pubreact/intact_doi_pmid.py" "$tmp/cache" "$tmp/paper_in.xml.gz" "$tmp/intact_doi.tsv" "$here/intact_doi_small.xml" 2>/dev/null
+grep -qx $'10.1016/s0968-0004(99)01467-x\t10542406\t' "$tmp/intact_doi.tsv" || fail "intact doi in the cache: $(cat "$tmp/intact_doi.tsv")"
+grep -qx $'10.1000/nowhere\t\tPaper that is nowhere' "$tmp/intact_doi.tsv" || fail "intact doi title: $(cat "$tmp/intact_doi.tsv")"
+grep -qx $'10.1000/cited-only\t\t' "$tmp/intact_doi.tsv" || fail "intact doi of a WormBase paper gets no title: $(cat "$tmp/intact_doi.tsv")"
+! grep -q 'has-pubmed-id' "$tmp/intact_doi.tsv" || fail "experiment with a PubMed id listed"
+# Panther partner ids rewritten to Alliance primary ids
+"$here/../../../alliance/test/test_prepare_panther.sh" >/dev/null || fail "prepare_panther"
+# canonical_proteins.py: a single candidate of another length is canonical only with --single-tolerance
+python3 -I "$here/../../deploy/canonical_proteins.py" "$tmp/canon_strict.tsv" --fasta "$here/canonical_small.fa" --uniprot "$here/canonical_small_uniprot.xml" 2>/dev/null
+cmp -s "$tmp/canon.tsv" "$tmp/canon_strict.tsv" || fail "canonical_proteins.py default changed"
 echo "all checks passed"

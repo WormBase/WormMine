@@ -622,6 +622,8 @@
 		<property name="ppi.format" value="intact-psi25"/>
 		<property name="ppi.genes" value="&datadir;/ppi/worm_gene_ids.tsv"/>
 		<property name="ppi.exclude" value="&datadir;/ppi/exclude_intact.txt"/>
+		<!-- IntAct experiments whose paper is given by DOI only: PMID, or else title (support/pubreact/intact_doi_pmid.py) -->
+		<property name="ppi.doi.pmid" value="&datadir;/ppi/intact_doi_pmid.tsv"/>
 		<property name="ppi.source" value="IntAct"/>
 		<property name="ppi.dataset" value="IntAct physical interactions"/>
 	</source>
