@@ -85,6 +85,7 @@ def main():
                     have.add(m.group(1))
     for src, dst in pairs:
         n = changed = ambiguous = taken = nodb = 0
+        used = set(have)  # PMIDs handed out to this file only: each input pair gets the same patch
         tmp = dst + ".part"
         with gzip.open(tmp, "wt", encoding="utf-8") as out:
             for is_paper, t in objects(src):
@@ -94,7 +95,7 @@ def main():
                     pmids = dois.get(m.group(1).lower(), set()) if m else set()
                     if len(pmids) == 1:
                         pmid = next(iter(pmids))
-                        if pmid in have:
+                        if pmid in used:
                             taken += 1
                         elif "<DB_info>" in t:
                             nodb += 1
@@ -102,7 +103,7 @@ def main():
                             i = t.index("</Name>\n") + len("</Name>\n") if "</Name>\n" in t else -1
                             if i > 0:
                                 t = t[:i] + BLOCK % pmid + t[i:]
-                                have.add(pmid)
+                                used.add(pmid)
                                 changed += 1
                                 print("%s: WBPaper %s gets PMID %s" % (os.path.basename(src), t.split("\n", 1)[0][7:], pmid),
                                       file=sys.stderr)
