@@ -76,6 +76,10 @@
       <fieldconfig fieldExpr="symbol" label="Gene Name"/>
       <fieldconfig fieldExpr="secondaryIdentifier" label="Sequence Name"/>
 <!--      <fieldconfig fieldExpr="briefDescription"/> -->
+      <fieldconfig fieldExpr="automatedDescription" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="orthologyDescription" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="expressionDescription" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="doDescription" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
       <fieldconfig fieldExpr="briefDescription" showInResults="false" showInInlineCollection="false" />
 <!--      <fieldconfig fieldExpr="chromosomeLocation" displayer="/model/chromosomeLocDisplayer.jsp"/> -->
       <fieldconfig fieldExpr="organism.name"/>
@@ -163,6 +167,7 @@
       <fieldconfig fieldExpr="symbol" label="Name" />
       <fieldconfig fieldExpr="molecularWeight" label="Molecular Weight (kDa)"/>
       <fieldconfig fieldExpr="length" />
+      <fieldconfig fieldExpr="uniprotAccession" label="UniProt Accession" showInInlineCollection="false"/>
       <fieldconfig fieldExpr="organism.name" label="Organism"/>
     </fields>
   </class>
@@ -184,6 +189,8 @@
       <fieldconfig fieldExpr="volume"/>
       <fieldconfig fieldExpr="pages"/>
       <fieldconfig fieldExpr="pubMedId"/>
+      <fieldconfig fieldExpr="wormbaseId" label="WormBase Paper ID" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="abstractText" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
     </fields>
   </class>
 
@@ -223,6 +230,184 @@
   </class>
   -->
   
+  <!-- ===== WS298 classes ===== -->
+
+  <class className="org.intermine.model.bio.Rearrangement">
+    <fields>
+      <fieldconfig fieldExpr="primaryIdentifier" label="WormBase ID"/>
+      <fieldconfig fieldExpr="symbol" label="Name"/>
+      <fieldconfig fieldExpr="type"/>
+      <fieldconfig fieldExpr="organism.name" label="Organism"/>
+      <fieldconfig fieldExpr="linkageGroup"/>
+      <fieldconfig fieldExpr="mapLeft" showInSummary="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="mapRight" showInSummary="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="remark" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.Antibody">
+    <headerconfig>
+      <titles>
+        <title mainTitles="name|primaryIdentifier" subTitles="*organism.shortName*"/>
+      </titles>
+    </headerconfig>
+    <fields>
+      <fieldconfig fieldExpr="primaryIdentifier" label="WormBase ID"/>
+      <fieldconfig fieldExpr="name"/>
+      <fieldconfig fieldExpr="clonality"/>
+      <fieldconfig fieldExpr="hostAnimal"/>
+      <fieldconfig fieldExpr="antigenProtein" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="summary" doNotTruncate="true" showInSummary="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="remark" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="antigenPeptide" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+    </fields>
+  </class>
+
+  <!-- Person: names, institution and ORCID only. No e-mail or telephone is loaded; the web page is not shown in tables. -->
+  <class className="org.intermine.model.bio.Person">
+    <headerconfig>
+      <titles>
+        <title mainTitles="name|primaryIdentifier" subTitles="institution"/>
+      </titles>
+    </headerconfig>
+    <fields>
+      <fieldconfig fieldExpr="primaryIdentifier" label="WormBase ID"/>
+      <fieldconfig fieldExpr="name"/>
+      <fieldconfig fieldExpr="institution"/>
+      <fieldconfig fieldExpr="country"/>
+      <fieldconfig fieldExpr="orcid" label="ORCID" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="principalInvestigator" showInSummary="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="webPage" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.HomologyGroup">
+    <headerconfig>
+      <titles>
+        <title mainTitles="primaryIdentifier" subTitles="title"/>
+      </titles>
+    </headerconfig>
+    <fields>
+      <fieldconfig fieldExpr="primaryIdentifier" label="WormBase ID"/>
+      <fieldconfig fieldExpr="title"/>
+      <fieldconfig fieldExpr="groupType"/>
+      <fieldconfig fieldExpr="subType" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="functionalCategory" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="categoryCode" showInSummary="false" showInInlineCollection="false"/>
+    </fields>
+  </class>
+
+  <!-- Feature: RNA-seq, ChIP and similar features. Loaded without location (see feature.sh). -->
+  <class className="org.intermine.model.bio.Feature">
+    <fields>
+      <fieldconfig fieldExpr="primaryIdentifier" label="WormBase ID"/>
+      <fieldconfig fieldExpr="symbol" label="Name"/>
+      <fieldconfig fieldExpr="featureType" label="Type"/>
+      <fieldconfig fieldExpr="organism.name" label="Organism"/>
+      <fieldconfig fieldExpr="description" showInSummary="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="score" showInSummary="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="chromosomeLocation" showInResults="false" showInSummary="false" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="chromosome.primaryIdentifier" showInInlineCollection="false" showInSummary="false" showInResults="false"/>
+      <fieldconfig fieldExpr="length" showInInlineCollection="false" showInSummary="false" showInResults="false"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.ProteinDomainRegion">
+    <fields>
+      <fieldconfig fieldExpr="protein.primaryIdentifier" label="Protein"/>
+      <fieldconfig fieldExpr="proteinDomain.primaryIdentifier" label="Domain"/>
+      <fieldconfig fieldExpr="proteinDomain.name" label="Domain Name"/>
+      <fieldconfig fieldExpr="database"/>
+      <fieldconfig fieldExpr="start"/>
+      <fieldconfig fieldExpr="end"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.ProteinDomain">
+    <fields>
+      <fieldconfig fieldExpr="primaryIdentifier"/>
+      <fieldconfig fieldExpr="name"/>
+      <fieldconfig fieldExpr="type"/>
+      <fieldconfig fieldExpr="shortName" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="description" doNotTruncate="true" showInSummary="false" showInResults="false" showInInlineCollection="false"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.UniProtFeature">
+    <fields>
+      <fieldconfig fieldExpr="protein.primaryIdentifier" label="Protein"/>
+      <fieldconfig fieldExpr="type"/>
+      <fieldconfig fieldExpr="feature.name" label="Feature"/>
+      <fieldconfig fieldExpr="begin"/>
+      <fieldconfig fieldExpr="end"/>
+      <fieldconfig fieldExpr="description" showInInlineCollection="false"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.ECNumber">
+    <headerconfig>
+      <titles>
+        <title mainTitles="identifier" subTitles="description"/>
+      </titles>
+    </headerconfig>
+    <fields>
+      <fieldconfig fieldExpr="identifier" label="EC Number"/>
+      <fieldconfig fieldExpr="description"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.Component">
+    <fields>
+      <fieldconfig fieldExpr="name"/>
+      <fieldconfig fieldExpr="protein.primaryIdentifier" label="Protein"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.Pathway">
+    <headerconfig>
+      <titles>
+        <title mainTitles="name|identifier" subTitles="identifier"/>
+      </titles>
+    </headerconfig>
+    <fields>
+      <fieldconfig fieldExpr="identifier"/>
+      <fieldconfig fieldExpr="name"/>
+      <fieldconfig fieldExpr="shortName" showInInlineCollection="false"/>
+      <fieldconfig fieldExpr="curated" showInSummary="false" showInInlineCollection="false"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.DiseaseAnnotation">
+    <fields>
+      <fieldconfig fieldExpr="subject.primaryIdentifier" label="Gene"/>
+      <fieldconfig fieldExpr="ontologyTerm.identifier" label="Disease ID"/>
+      <fieldconfig fieldExpr="ontologyTerm.name" label="Disease"/>
+      <fieldconfig fieldExpr="qualifier"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.DiseaseEvidence">
+    <fields>
+      <fieldconfig fieldExpr="code.code" label="Evidence Code"/>
+      <fieldconfig fieldExpr="code.name" label="Evidence"/>
+      <fieldconfig fieldExpr="inferredFrom"/>
+      <fieldconfig fieldExpr="reference"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.DiseaseEvidenceCode">
+    <fields>
+      <fieldconfig fieldExpr="code"/>
+      <fieldconfig fieldExpr="name"/>
+    </fields>
+  </class>
+
+  <class className="org.intermine.model.bio.MeshTerm">
+    <fields>
+      <fieldconfig fieldExpr="name"/>
+    </fields>
+  </class>
+
 <!-- exporters -->
   <tableExportConfig id="sequence" className="org.intermine.bio.web.export.SequenceHttpExporter"/>
   <tableExportConfig id="gff3" className="org.intermine.bio.web.export.GFF3HttpExporter"/>
