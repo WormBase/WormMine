@@ -693,24 +693,45 @@
     </source> 
 
    <!-- Alliance 9.2.0, C. elegans subset (support/alliance/prepare_alliance_data.py writes &datadir;/alliance/9.2.0).
+        Property names are matched to converter setters by DynamicAttributeTask: only alliancediseasesources,
+        allianceDiseaseSources or alliance.disease.sources reach setAllianceDiseaseSources (alliance.diseaseSources
+        is silently ignored), and only alliance.description.fields reaches setAllianceDescriptionFields.
+        support/scripts/check_project_properties.py checks every property name against the converter setters.
         alliance.organisms: the mine's own species.
-        Identifiers: only the WB: prefix is stripped; HGNC:, MGI:, RGD:, FB:, SGD:, ZFIN: stay, as in WormBase Gene.xml.
-        Not loaded, because WormBase (wb-acedb-gene / wb-acedb-interaction) or another source already supplies it:
-        Alliance orthologs (WS298 Gene_info/Ortholog holds the same pairs), paralogs, variants, genetic interactions,
-        BioGRID / IntAct molecular interactions (worm-ppi), disease rows with Source WB. -->
+        Identifiers: WB:, FB:, SGD: and ZFIN: are stripped; HGNC:, MGI:, RGD: stay. Same forms as Panther and as
+        the WormBase Gene source (gene_mapping.properties strips FB:, SGD:, ZFIN: from Gene.xml ids).
+        alliance-orthologs: Alliance orthology of WormBase genes with the non-nematode species (alliance.partners:
+        human, mouse, rat, zebrafish, fly, yeast), with the DIOPT method list, counts and best-score flags, as
+        Homologue items of the DataSet "Alliance orthology". WormBase's own pairs (Gene_info/Ortholog) are loaded by
+        wb-acedb-gene as a separate Homologue of another DataSet, but only when the partner gene is in the Gene source.
+        Not loaded, because WormBase or another source already supplies it: paralogs, variants, genetic
+        interactions, BioGRID / IntAct molecular interactions (worm-ppi), disease rows with Source WB. -->
+   <source name="alliance-orthologs" type="alliance-orthologs" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="ORTHOLOGY-ALLIANCE_COMBINED.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <property name="alliance.partners" value="9606 10090 10116 7955 7227 4932"/>
+   </source>
+   <!-- Symbols for the partner genes Panther creates with an identifier only (same primaryIdentifier, so they merge).
+        The input holds only genes of the orthology and Panther files (prepare_alliance_data.py). -->
+   <source name="alliance-gene-symbols" type="alliance-gene-symbols" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="alliance-gene-symbols.tsv"/>
+      <property name="alliance.partners" value="9606 10090 10116 7955 7227 4932"/>
+   </source>
    <source name="alliance-gene-descriptions" type="alliance-gene-descriptions" dump="false">
       <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
       <property name="src.data.dir.includes" value="gene-descriptions.tsv"/>
       <property name="alliance.organisms" value="6239"/>
       <!-- autoDescription and goDescription repeat Gene.automatedDescription (WormBase) and are left out -->
-      <property name="alliance.descriptionFields" value="goFunctionDescription goProcessDescription goComponentDescription doDescription expressionDescription orthologyDescription"/>
+      <property name="alliance.description.fields" value="goFunctionDescription goProcessDescription goComponentDescription doDescription expressionDescription orthologyDescription"/>
    </source>
    <source name="alliance-disease" type="alliance-disease" dump="false">
       <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
       <property name="src.data.dir.includes" value="disease-alliance.tsv"/>
       <property name="alliance.organisms" value="6239"/>
       <!-- Source Alliance = the via-orthology annotations; Source WB is WormBase's own, loaded as DiseaseModelAnnotation -->
-      <property name="alliance.diseaseSources" value="Alliance"/>
+      <property name="alliance.disease.sources" value="Alliance"/>
    </source>
 
 <!--
