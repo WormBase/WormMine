@@ -163,7 +163,8 @@ prj="${species[$spe]}"
 echo species: "$spe" "$prj"
 
 # loaded() : true when project.xml reads the directory <$1> of the datadir (sources that are not loaded are not prepared)
-loaded() { grep -q "$1" "$intermine/project.xml"; }
+# XML comments are stripped first: a commented-out source (homologene, ensembl-compara) does not count as loaded.
+loaded() { local p; p="$(perl -0pe 's/<!--.*?-->//gs' "$intermine/project.xml")"; grep -q "$1" <<< "$p"; }
 
 #################### get the genomic data ####################
 echo 'Getting genomic data'
