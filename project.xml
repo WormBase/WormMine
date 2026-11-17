@@ -652,6 +652,27 @@
        <property name="panther.homologues" value="10090 9606 7955 7227 4932 10116 6239 4932"/>
     </source> 
 
+   <!-- Alliance 9.2.0, C. elegans subset (support/alliance/prepare_alliance_data.py writes &datadir;/alliance/9.2.0).
+        alliance.organisms: the mine's own species.
+        Identifiers: only the WB: prefix is stripped; HGNC:, MGI:, RGD:, FB:, SGD:, ZFIN: stay, as in WormBase Gene.xml.
+        Not loaded, because WormBase (wb-acedb-gene / wb-acedb-interaction) or another source already supplies it:
+        Alliance orthologs (WS298 Gene_info/Ortholog holds the same pairs), paralogs, variants, genetic interactions,
+        BioGRID / IntAct molecular interactions (worm-ppi), disease rows with Source WB. -->
+   <source name="alliance-gene-descriptions" type="alliance-gene-descriptions" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="gene-descriptions.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <!-- autoDescription and goDescription repeat Gene.automatedDescription (WormBase) and are left out -->
+      <property name="alliance.descriptionFields" value="goFunctionDescription goProcessDescription goComponentDescription doDescription expressionDescription orthologyDescription"/>
+   </source>
+   <source name="alliance-disease" type="alliance-disease" dump="false">
+      <property name="src.data.dir" location="&datadir;/alliance/9.2.0"/>
+      <property name="src.data.dir.includes" value="disease-alliance.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <!-- Source Alliance = the via-orthology annotations; Source WB is WormBase's own, loaded as DiseaseModelAnnotation -->
+      <property name="alliance.diseaseSources" value="Alliance"/>
+   </source>
+
 <!--
     <source name="homologene" type="homologene">
       <property name="src.data.dir" location="&datadir;/homologene"/>

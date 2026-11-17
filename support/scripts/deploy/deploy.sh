@@ -405,8 +405,10 @@ if [ "${SKIP_SPLIT:-0}" != 1 ]; then
   export DATADIR="$datadir" SOURCEDIR="$sourcedir" INTERMINE="$intermine"
   for s in gene paper laboratory transcript cds protein variation strain transgene construct \
            disease_model_annotation operon gene_class expression_pattern expression_cluster interaction rnai \
-           rearrangement antibody person homology_group feature
+           rearrangement antibody person homology_group feature alliance
   do
+    # alliance needs the AllianceMine data dir (ALLIANCE_SRC, see split_deploy/alliance.sh); optional
+    if [ "$s" = alliance ] && [ -z "${ALLIANCE_SRC:-}" ]; then echo "=== split_deploy/alliance.sh skipped (ALLIANCE_SRC not set)"; continue; fi
     echo "=== split_deploy/$s.sh"
     bash "$testlab/deploy/split_deploy/$s.sh" "$wbrel" || die "split_deploy/$s.sh failed"
   done
