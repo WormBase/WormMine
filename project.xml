@@ -102,7 +102,6 @@
         </source>
 
 	<source name="go-annotation" type="go-annotation" dump="true">
-		<property name="ontologyfile" location="&datadir;/go/gene_ontology.1_2.obo"/>
 		<property name="src.data.dir" location="&datadir;/go-annotation/final"/>
 	</source>
 
@@ -672,7 +671,7 @@
 		<!-- accession, WormBase protein id: the protein whose sequence is the UniProt canonical one (canonical_proteins.py, run by
 		     uniprot.sh). Only that protein is isUniprotCanonical and gets the UniProt features; protein2ipr-worm attaches the
 		     InterPro region coordinates to the proteins with isUniprotCanonical. -->
-		<property name="canonical.file" location="&datadir;/uniprot/canonical_proteins.tsv"/>
+		<property name="canonical.file" value="&datadir;/uniprot/canonical_proteins.tsv"/>
 	</source>
 
 	<!-- names and definitions of the UniProt keywords that uniprot-worm links to the proteins -->

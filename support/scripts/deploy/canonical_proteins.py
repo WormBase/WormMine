@@ -15,7 +15,15 @@ WormBase FASTA records whose header says uniprot=<accession>.
   1. md5 of the sequence equals md5 of the UniProt canonical sequence (every such candidate is listed: identical
      sequences are equally canonical)                                    method md5
   2. no md5 match: the single candidate with the same length             method length
-  3. otherwise the entry is written to OUT.tsv.nomatch (no protein is canonical)
+  3. optional, off by default (--single-tolerance F, F > 0): the entry has exactly one candidate and its length differs from
+     the UniProt length by at most F (fraction, e.g. 0.02)            method single
+  4. otherwise the entry is written to OUT.tsv.nomatch (no protein is canonical)
+Policy (decision of 2026-11-17): the default stays strict, equal sequence (md5) or equal length with one candidate. About
+9,650 accessions (mostly C. briggsae) have one WormBase protein with another gene model than UniProt; UniProt coordinates on
+such a protein are wrong or beyond its length (dhs-27 CE45036 is 320 aa, UniProt Q11177 816 aa; CBP39399 3,249 against 3,928),
+so they get no positional data (no features, InterPro regions without start and end). Their non-positional ProteinDomain links
+are kept by protein2ipr-worm. A tolerance only helps for near identical lengths and cannot tell a shifted gene model from an
+identical one, so it is not used in builds.
 OUT.tsv columns: accession, WormBase protein id, method. UniProt isoform sequences (<isoform>) are not used.
 The FASTA files may be gzipped; headers are '>BM1 wormpep=BM32546 gene=... uniprot=A0A... ' (raw WormBase) or
 '>BM32546' (prepped).
@@ -89,6 +97,8 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--fasta', nargs='+', required=True)
     ap.add_argument('--uniprot', nargs='+', required=True)
+    ap.add_argument('--single-tolerance', type=float, default=0.0,
+                    help='accept a single candidate whose length differs from UniProt by at most this fraction (default 0: off)')
     a = ap.parse_args()
 
     md5, length, by_acc = read_fasta(a.fasta)
@@ -111,6 +121,10 @@ def main():
         if len(same) == 1:
             rows.append((acc, same[0], 'length'))
             stats['length'] += 1
+        elif (a.single_tolerance > 0 and len(cands) == 1
+              and abs(length[cands[0]] - ulen) <= a.single_tolerance * ulen):
+            rows.append((acc, cands[0], 'single'))
+            stats['single'] += 1
         else:
             nomatch.append((acc, ','.join(cands)))
             stats['no match'] += 1

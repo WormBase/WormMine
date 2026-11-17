@@ -8,6 +8,10 @@ spelling, e.g. alliance.diseaseSources, is silently ignored and the converter ru
 
     check_project_properties.py <project.xml> <bio-sources dir> [source name ...]
 
+Also flags location= on any property other than src.data.dir and src.data.file in every source (stock or local):
+the InterMine 5.0.6 integrate plugin passes only value= to the converter, so location= on another property (canonical.file
+of uniprot-worm was one) is never delivered and the converter runs without it.
+
 Reads setters from the converter Java source of each source type found in <bio-sources dir>/<type>/. Source
 types without a local module (stock InterMine sources) and the generic properties (src.data.dir*, dump,
 mapping.file, key.file, source.class, rejects.file, data.set, osAlias, debug...) are skipped. Exit 1 on a
@@ -19,6 +23,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 GENERIC = {"src.data.dir", "src.data.dir.includes", "src.data.dir.excludes", "osAlias"}
+
+
+LOCATION_OK = {"src.data.dir", "src.data.file"}
 
 
 def accepted_names(setter):
@@ -44,6 +51,11 @@ def main(project, bio_dir):
     tree = ET.parse(project)
     for src in tree.getroot().iter("source"):
         stype = src.get("type")
+        for prop in src.findall("property"):
+            if prop.get("location") is not None and prop.get("name") not in LOCATION_OK:
+                problems += 1
+                print("%s (%s): property %s uses location=, which the integrate plugin does not pass to the converter; use value="
+                      % (src.get("name"), stype, prop.get("name")))
         module = os.path.join(bio_dir, stype)
         if not os.path.isdir(module):
             continue
