@@ -386,12 +386,13 @@ fi
 echo
 
 ################### split_deploy ##################
-# gene.sh first (it writes gene/gene_ids.txt, the gene filter of the others); transcript.sh before variation.sh
+# pubreact.sh needs gene.sh and the Gene, Paper and Interaction dumps; it downloads Reactome, BioGRID and IntAct and
+# fetches PubMed. gene.sh first (it writes gene/gene_ids.txt, the gene filter of the others); transcript.sh before variation.sh
 # (the Allele source reads transcript/transcript_ids.txt).
 if [ "${SKIP_SPLIT:-0}" != 1 ]; then
   export DATADIR="$datadir" SOURCEDIR="$sourcedir" INTERMINE="$intermine"
   for s in gene paper laboratory transcript cds protein variation strain transgene construct \
-           disease_model_annotation operon gene_class expression_pattern expression_cluster interaction
+           disease_model_annotation operon gene_class expression_pattern expression_cluster interaction pubreact
   do
     echo "=== split_deploy/$s.sh"
     bash "$testlab/deploy/split_deploy/$s.sh" "$wbrel" || die "split_deploy/$s.sh failed"
