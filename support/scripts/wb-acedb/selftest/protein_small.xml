@@ -1,0 +1,71 @@
+<Protein>CE00001
+  <DB_info>
+    <Database>
+      <Database>UniProt
+        <Database_field>UniProtAcc
+          <Text>P00001</Text>
+        </Database_field>
+      </Database>
+    </Database>
+    <Molecular_weight>
+      <Float>29.2
+        <Inferred_automatically>
+          <Txt>build_pepace.pl</Txt>
+        </Inferred_automatically>
+      </Float>
+    </Molecular_weight>
+  </DB_info>
+  <Visible>
+    <Corresponding_CDS>
+      <CDS>T01A1.1</CDS>
+    </Corresponding_CDS>
+  </Visible>
+</Protein>
+
+<Protein>CE00002
+  <DB_info>
+    <Database>
+      <Database>UniProt
+        <Database_field>UniProtAcc
+          <Text>P00001</Text>
+        </Database_field>
+      </Database>
+    </Database>
+    <Molecular_weight>
+      <Float>5
+      </Float>
+    </Molecular_weight>
+  </DB_info>
+  <Homol>
+    <Pep_homol>
+      <Protein>CE00001
+        <Method>wublastp_worm
+          <Float>5.3
+          </Float>
+        </Method>
+      </Protein>
+    </Pep_homol>
+  </Homol>
+</Protein>
+
+<Protein>CE00003
+  <DB_info>
+    <Database>
+      <Database>UniProt_GCRP
+        <Database_field>UniProtAcc
+          <Text>P00009</Text>
+        </Database_field>
+      </Database>
+      <Database>TrEMBL
+        <Database_field>UniProtAcc
+          <Text>P00003</Text>
+        </Database_field>
+      </Database>
+      <Database>UniProt
+        <Database_field>UniProtAcc
+          <Text>P00003</Text>
+        </Database_field>
+      </Database>
+    </Database>
+  </DB_info>
+</Protein>

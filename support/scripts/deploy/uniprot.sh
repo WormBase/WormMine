@@ -14,6 +14,8 @@
 #
 # Layout produced (project.xml):
 #   uniprot/<taxon>_uniprot_sprot.xml, <taxon>_uniprot_trembl.xml   uniprot-worm (plain XML, the converter reads FileReader)
+#   uniprot/canonical_proteins.tsv                                  accession, WormBase protein id: the protein whose sequence is the
+#                                                                   UniProt canonical one (canonical_proteins.py); uniprot-worm canonical.file
 #   uniprot/RELEASE.txt                                             UniProt release of the downloads
 #   interpro/interpro.xml, interpro/interpro2go                    interpro, interpro-go
 #   interpro/protein2ipr.dat.gz                                     protein2ipr-worm: only the lines of accessions that
@@ -79,6 +81,21 @@ if [ ! -s "$idir/interpro2go" ]; then
   curl -s -L --retry 3 -o "$idir/interpro2go.part" "$ipr/interpro2go" && [ -s "$idir/interpro2go.part" ] && mv "$idir/interpro2go.part" "$idir/interpro2go" || die "interpro2go"
 fi
 curl -s -L "$ipr/release_notes.txt" | grep -m1 '^Release [0-9]' > "$idir/RELEASE.txt"
+
+echo '== canonical WormBase proteins'
+# UniProt coordinates (features, InterPro regions) are valid for the UniProt canonical sequence only; WormBase isoforms that share
+# an accession have other sequences. canonical_proteins.py finds the WormBase protein whose sequence equals the UniProt canonical
+# one (md5, then length), from the WormBase protein FASTA files that deploy.sh downloads. The files must be there: without them
+# every isoform of an accession would be loaded as canonical again.
+fasta=( "$datadir"/fasta/*/proteins/raw/*.protein.fa )
+[ -s "${fasta[0]}" ] || die "no WormBase protein FASTA (fasta/<species>/proteins/raw/*.protein.fa) in $datadir"
+ufiles=()
+for t in $taxa; do ufiles+=( "$udir/${t}_uniprot_sprot.xml" "$udir/${t}_uniprot_trembl.xml" ); done
+python3 -I "$here/canonical_proteins.py" "$udir/canonical_proteins.tsv.part" --fasta "${fasta[@]}" --uniprot "${ufiles[@]}" \
+  && [ -s "$udir/canonical_proteins.tsv.part" ] || { rm -f "$udir"/canonical_proteins.tsv.part*; die "canonical_proteins.py failed"; }
+mv "$udir/canonical_proteins.tsv.part" "$udir/canonical_proteins.tsv"
+mv "$udir/canonical_proteins.tsv.part.nomatch" "$udir/canonical_proteins.nomatch.tsv"
+echo "canonical proteins: $(wc -l < "$udir/canonical_proteins.tsv") rows, $(wc -l < "$udir/canonical_proteins.nomatch.tsv") accessions without a matching WormBase isoform"
 
 echo '== protein2ipr (filtered while downloading)'
 if [ ! -s "$idir/protein2ipr.dat.gz" ]; then

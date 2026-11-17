@@ -594,6 +594,15 @@
 		<property name="reactome.taxon" value="&c_elegans_taxon_id;"/>
 	</source>
 
+	<!-- Reactome pathways for the proteins (Protein.pathways): UniProt2Reactome_All_Levels.txt with each UniProt accession replaced
+	     by the WormBase proteins that carry it (support/pubreact/protein_reactome.py, made by split_deploy/pubreact.sh) -->
+	<source name="worm-reactome-protein" type="worm-reactome" dump="false">
+		<property name="src.data.dir" location="&datadir;/reactome"/>
+		<property name="src.data.dir.includes" value="Protein2Reactome_All_Levels.txt"/>
+		<property name="reactome.taxon" value="&c_elegans_taxon_id;"/>
+		<property name="reactome.idType" value="protein"/>
+	</source>
+
 	<!-- BioGRID and IntAct physical interactions that WormBase does not already hold (exclude files from
 	     worm-ppi/prep/prep_ppi_inputs.py). BioGRID loads first, IntAct skips what BioGRID loaded. -->
 	<source name="worm-biogrid" type="worm-ppi" dump="false">
@@ -657,6 +666,10 @@
 		<property name="src.data.dir" location="&datadir;/uniprot"/>
 		<!-- 435 C. elegans entries are fragments; their WormBase proteins would otherwise get no UniProt data -->
 		<property name="loadfragments" value="true"/>
+		<!-- accession, WormBase protein id: the protein whose sequence is the UniProt canonical one (canonical_proteins.py, run by
+		     uniprot.sh). Only that protein is isUniprotCanonical and gets the UniProt features; protein2ipr-worm attaches the
+		     InterPro region coordinates to the proteins with isUniprotCanonical. -->
+		<property name="canonical.file" location="&datadir;/uniprot/canonical_proteins.tsv"/>
 	</source>
 
 	<!-- names and definitions of the UniProt keywords that uniprot-worm links to the proteins -->
@@ -677,7 +690,7 @@
 	</source>
 
 	<!-- Must come after uniprot-worm and the WormBase protein sources: it reads the loaded proteins (accession and
-	     primaryIdentifier) from the object store and attaches the regions to each protein that carries the accession.
+	     primaryIdentifier) from the object store and attaches the regions with coordinates to the protein of each accession that has isUniprotCanonical (the isoform with the UniProt canonical sequence); the other proteins of the accession get the domain link without start and end.
 	     protein2ipr.dat.gz holds only the lines of the loaded organisms' accessions (uniprot.sh). -->
 	<source name="protein2ipr-worm" type="protein2ipr-worm">
 		<property name="src.data.dir" location="&datadir;/interpro"/>
