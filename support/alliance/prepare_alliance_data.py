@@ -11,8 +11,8 @@ Defaults: prefix WB, taxon NCBITaxon:6239. The Alliance data dir holds fms/ and 
 AllianceMine (agr_intermine_builder/docker/alliancemine/data).
 
 Row rule per file (0-based tab columns):
-  ORTHOLOGY-ALLIANCE_COMBINED.tsv  Gene1ID (0) starts with the prefix (the file lists every pair in both directions;
-                                   alliance-orthologs reads the direction with the mine's gene first)
+  ORTHOLOGY-ALLIANCE_COMBINED.tsv  Gene1ID (0) or Gene2ID (4) starts with the prefix (the file lists every pair in both
+                                   directions; alliance-orthologs stores both: mine gene to partner and the reverse)
   gene-descriptions.tsv            geneId (0) starts with the prefix
   disease-alliance.tsv             Taxon (0) equals the taxon
 
@@ -27,7 +27,7 @@ import sys
 
 # input path -> (output name, columns that carry a gene id, or None to test the taxon in column 0)
 FILES = {
-    "fms/ORTHOLOGY-ALLIANCE_COMBINED.tsv": ("ORTHOLOGY-ALLIANCE_COMBINED.tsv", (0,)),
+    "fms/ORTHOLOGY-ALLIANCE_COMBINED.tsv": ("ORTHOLOGY-ALLIANCE_COMBINED.tsv", (0, 4)),
     "api/gene-descriptions.tsv": ("gene-descriptions.tsv", (0,)),
     "api/disease-alliance.tsv": ("disease-alliance.tsv", None),
 }
