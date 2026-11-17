@@ -165,7 +165,7 @@
     <fields>
       <fieldconfig fieldExpr="primaryIdentifier"/>
       <fieldconfig fieldExpr="symbol" label="Name" />
-      <fieldconfig fieldExpr="molecularWeight" label="Molecular Weight (kDa)"/>
+      <fieldconfig fieldExpr="molecularWeight" label="Molecular Weight (Da)"/>
       <fieldconfig fieldExpr="length" />
       <fieldconfig fieldExpr="uniprotAccession" label="UniProt Accession" showInInlineCollection="false"/>
       <fieldconfig fieldExpr="organism.name" label="Organism"/>
