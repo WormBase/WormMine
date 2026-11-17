@@ -81,8 +81,8 @@
 	<source name="worm-pubmed" type="worm-pubmed" dump="false">
 		<property name="src.data.dir" location="&datadir;/pubmed"/>
 		<property name="src.data.dir.includes" value="pubmed_*.xml.gz"/>
-		<property name="pubmed.wormbaseFieldsFile" value="&datadir;/pubmed/wb_paper_fields.tsv"/>
-		<property name="pubmed.loadAuthors" value="missing"/>
+		<property name="pubmed.fields" value="&datadir;/pubmed/wb_paper_fields.tsv"/>
+		<property name="pubmed.authors" value="missing"/>
 	</source>
 
 	<!-- Sequence Ontology (Alliance so.obo). Loaded from OBO: the SOTerm stubs of the wormbase-acedb sources merge with
@@ -543,7 +543,7 @@
 	<source name="worm-reactome" type="worm-reactome" dump="false">
 		<property name="src.data.dir" location="&datadir;/reactome"/>
 		<property name="src.data.dir.includes" value="Ensembl2Reactome_All_Levels.txt"/>
-		<property name="reactome.taxonId" value="&c_elegans_taxon_id;"/>
+		<property name="reactome.taxon" value="&c_elegans_taxon_id;"/>
 	</source>
 
 	<!-- BioGRID and IntAct physical interactions that WormBase does not already hold (exclude files from
@@ -552,19 +552,19 @@
 		<property name="src.data.dir" location="&datadir;/biogrid"/>
 		<property name="src.data.dir.includes" value="BIOGRID-ORGANISM-Caenorhabditis_elegans-*.tab3.txt"/>
 		<property name="ppi.format" value="biogrid-tab3"/>
-		<property name="ppi.geneIdFile" value="&datadir;/ppi/worm_gene_ids.tsv"/>
-		<property name="ppi.excludeFile" value="&datadir;/ppi/exclude_biogrid.txt"/>
-		<property name="ppi.dataSourceName" value="BioGRID"/>
-		<property name="ppi.dataSetTitle" value="BioGRID physical interactions"/>
+		<property name="ppi.genes" value="&datadir;/ppi/worm_gene_ids.tsv"/>
+		<property name="ppi.exclude" value="&datadir;/ppi/exclude_biogrid.txt"/>
+		<property name="ppi.source" value="BioGRID"/>
+		<property name="ppi.dataset" value="BioGRID physical interactions"/>
 	</source>
 	<source name="worm-intact" type="worm-ppi" dump="false">
 		<property name="src.data.dir" location="&datadir;/intact"/>
 		<property name="src.data.dir.includes" value="caeel*.xml"/>
 		<property name="ppi.format" value="intact-psi25"/>
-		<property name="ppi.geneIdFile" value="&datadir;/ppi/worm_gene_ids.tsv"/>
-		<property name="ppi.excludeFile" value="&datadir;/ppi/exclude_intact.txt"/>
-		<property name="ppi.dataSourceName" value="IntAct"/>
-		<property name="ppi.dataSetTitle" value="IntAct physical interactions"/>
+		<property name="ppi.genes" value="&datadir;/ppi/worm_gene_ids.tsv"/>
+		<property name="ppi.exclude" value="&datadir;/ppi/exclude_intact.txt"/>
+		<property name="ppi.source" value="IntAct"/>
+		<property name="ppi.dataset" value="IntAct physical interactions"/>
 	</source>
 
 
