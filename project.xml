@@ -331,6 +331,9 @@
 		<property name="rejects.file"
 			value="&datadir;/wormbase-acedb/gene/wormbase-acedb-gene-rejects.xml"/>
 		<property name="data.set" value="AceDB XML (Gene)"/>
+		<!-- Alliance orthology (alliance-orthologs) loads these species' pairs, with method lists and best flags -->
+		<property name="homologue.skip.species"
+			value="Homo sapiens,Mus musculus,Rattus norvegicus,Danio rerio,Drosophila melanogaster,Saccharomyces cerevisiae"/>
 	</source>
 
 
@@ -702,8 +705,9 @@
         the WormBase Gene source (gene_mapping.properties strips FB:, SGD:, ZFIN: from Gene.xml ids).
         alliance-orthologs: Alliance orthology of WormBase genes with the non-nematode species (alliance.partners:
         human, mouse, rat, zebrafish, fly, yeast), with the DIOPT method list, counts and best-score flags, as
-        Homologue items of the DataSet "Alliance orthology". WormBase's own pairs (Gene_info/Ortholog) are loaded by
-        wb-acedb-gene as a separate Homologue of another DataSet, but only when the partner gene is in the Gene source.
+        Homologue items of the DataSet "Alliance orthology". Each pair is loaded once: wb-acedb-gene leaves the
+        links to these six species out (homologue.skip.species, same species as alliance.partners) and keeps the
+        nematode orthologues and paralogues; keep the two properties in step.
         Not loaded, because WormBase or another source already supplies it: paralogs, variants, genetic
         interactions, BioGRID / IntAct molecular interactions (worm-ppi), disease rows with Source WB. -->
    <source name="alliance-orthologs" type="alliance-orthologs" dump="false">

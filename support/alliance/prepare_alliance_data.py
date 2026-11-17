@@ -5,7 +5,7 @@ Keeps each file's leading comment block and column header unchanged and keeps on
 mention a WormBase gene. Identifiers are not rewritten: the converters strip the WB: prefix themselves (alliance-*_config.properties).
 
     prepare_alliance_data.py <alliance data dir> <output dir> [curie prefix [taxon curie]]
-    PANTHER_FILE=<RefGenomeOrthologs> prepare_alliance_data.py ...    (optional, see alliance-gene-symbols.tsv)
+    PANTHER_FILE=<RefGenomeOrthologs> prepare_alliance_data.py ...    (optional, may be .gz; a set but missing file is an error)
 
 Defaults: prefix WB, taxon NCBITaxon:6239. The Alliance data dir holds fms/ and api/ as fetched for
 AllianceMine (agr_intermine_builder/docker/alliancemine/data).
@@ -21,6 +21,7 @@ Also writes alliance-gene-symbols.tsv (input of the alliance-gene-symbols source
 the orthology output and, when PANTHER_FILE is set, the HGNC:, MGI:, RGD:, FlyBase, SGD and ZFIN genes of that Panther
 RefGenomeOrthologs file. Ids are compared in the form the mine uses (FB:, SGD:, ZFIN: removed).
 """
+import gzip
 import os
 import sys
 
@@ -68,9 +69,14 @@ def panther_partner_ids(path):
     forms = {"HGNC": lambda v: "HGNC:" + v, "MGI": lambda v: "MGI:" + v.replace("MGI=", ""),
              "RGD": lambda v: "RGD:" + v, "FlyBase": lambda v: v, "SGD": lambda v: v, "ZFIN": lambda v: v}
     ids = set()
-    with open(path, encoding="utf-8") as f:
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as f:
         for line in f:
-            for column in line.split("\t")[:2]:
+            columns = line.split("\t")[:2]
+            # Panther loads only the pairs that have a worm gene (panther.organisms=6239): the partner is the other column.
+            if len(columns) < 2 or not any(c.startswith("CAEEL|") for c in columns):
+                continue
+            for column in columns:
                 fields = column.split("|")
                 if fields[0] == "CAEEL" or len(fields) < 2 or "=" not in fields[1]:
                     continue
@@ -118,8 +124,13 @@ def main(src_dir, out_dir, prefix="WB", taxon="NCBITaxon:6239"):
         print("%-34s %9d of %9d rows" % (out_name, kept, total))
     wanted = orthology_partner_ids(os.path.join(out_dir, "ORTHOLOGY-ALLIANCE_COMBINED.tsv"), prefix)
     panther = os.environ.get("PANTHER_FILE")
-    if panther and os.path.exists(panther):
+    if panther and not os.path.exists(panther):
+        sys.exit("PANTHER_FILE %s does not exist: the Panther partner genes would get no symbol "
+                 "(unset PANTHER_FILE to skip them on purpose)" % panther)
+    if panther:
         wanted |= panther_partner_ids(panther)
+    else:
+        print("PANTHER_FILE not set: Panther partner genes get no symbol from alliance-gene-symbols")
     write_gene_symbols(src_dir, out_dir, wanted)
 
 
