@@ -125,7 +125,7 @@ grep -qx $'10.1000/cited-only\t\t' "$tmp/intact_doi.tsv" || fail "intact doi of 
 ! grep -q 'has-pubmed-id' "$tmp/intact_doi.tsv" || fail "experiment with a PubMed id listed"
 # Panther partner ids rewritten to Alliance primary ids
 "$here/../../../alliance/test/test_prepare_panther.sh" >/dev/null || fail "prepare_panther"
-# canonical_proteins.py: a single candidate of another length is canonical only with --single-tolerance
+# canonical_proteins.py: the default stays the strict rule (the output above does not change when --single-tolerance is not given)
 python3 -I "$here/../../deploy/canonical_proteins.py" "$tmp/canon_strict.tsv" --fasta "$here/canonical_small.fa" --uniprot "$here/canonical_small_uniprot.xml" 2>/dev/null
 cmp -s "$tmp/canon.tsv" "$tmp/canon_strict.tsv" || fail "canonical_proteins.py default changed"
 echo "all checks passed"
