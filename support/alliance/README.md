@@ -39,7 +39,12 @@ alliance-orthologs, alliance-gene-symbols, alliance-disease/-descriptions): `WB:
 spells the other species' ids FB:FBgn..., SGD:S000..., ZFIN:ZDB-GENE-...; gene_mapping.properties
 (`primaryIdentifier`) and WormbaseAcedbConverter.normaliseGeneId strip those three prefixes, so the WormBase Gene
 objects, the WormBase Homologue targets, Panther's genes and Alliance's genes are one object each. Panther zebrafish
-and human genes that the id resolver turned into Entrez or Ensembl ids (about 40 in the scratch build) still differ.
+and human genes that Panther names by a versioned Ensembl id (37 ENSDARG, 2 ENSG), a zgc name (2) or an id that the Alliance has
+merged into another gene (RGD 10, FlyBase 6) are rewritten by `prepare_panther.py` (run by alliance.sh, original kept in
+`<datadir>/panther_raw`) to the Alliance primary id of the same gene, so Panther and Alliance share one partner Gene that
+gets its symbol from alliance-gene-symbols. On the build 3 file 32 ids are rewritten (Ensembl 29 rows, zgc 4, RGD 10, FlyBase 7);
+27 ids have no gene in the Alliance gene table (17 ENSDARG, 2 ENSG, 2 ZFIN, 6 RGD, retired or unannotated) and stay as
+Panther spells them, without symbol. The rewrite list is written to `alliance/9.2.0/panther_rewrites.tsv`.
 
 ## Data provenance and reproduction
 
