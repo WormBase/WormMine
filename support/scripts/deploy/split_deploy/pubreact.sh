@@ -69,7 +69,10 @@ python3 -I "$PR/prep_ppi_inputs.py" "$work/dumps" "$biogrid" "$DATADIR/ppi" "$GE
 # PubMed: PMIDs of the papers, BioGRID and IntAct; resumable fetch into the cache directory
 echo 'pubmed'
 if [ -n "${PUBMED_CACHE:-}" ] && [ -d "$PUBMED_CACHE" ]; then cp -n "$PUBMED_CACHE"/pubmed_*.xml.gz "$DATADIR/pubmed/"; fi
-python3 -I "$PR/make_pmid_list.py" "$work/dumps/Paper.xml.gz" "$biogrid" "$DATADIR"/intact/caeel*.xml > "$work/pmids.txt"
+# InterPro (68,700 PMIDs) and UniProt cite PMIDs too (uniprot.sh runs before this script in deploy.sh); the stub Publications of
+# the interpro and uniprot-worm sources stay without title and abstract when their PMIDs are not in the cache
+extra=("$DATADIR"/intact/caeel*.xml "$DATADIR"/uniprot/*_uniprot_*.xml "$DATADIR"/interpro/interpro.xml)
+python3 -I "$PR/make_pmid_list.py" "$work/dumps/Paper.xml.gz" "$biogrid" "${extra[@]}" > "$work/pmids.txt"
 echo "pubmed: $(wc -l < "$work/pmids.txt") PMIDs requested from eutils efetch" >> "$log"
 python3 -I "$PR/fetch_pubmed.py" "$work/pmids.txt" "$DATADIR/pubmed"
 python3 -I "$PR/wb_paper_fields.py" "$work/dumps/Paper.xml.gz" > "$DATADIR/pubmed/wb_paper_fields.tsv"
