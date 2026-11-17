@@ -26,6 +26,7 @@
 
 set -uo pipefail
 
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 datadir="${DATADIR:?DATADIR is required}"
 taxa="${UNIPROT_TAXA:-6239 6238 6279 34506}"
 raw="${UNIPROT_RAW:-$datadir/uniprot/raw}"
@@ -77,15 +78,18 @@ fi
 if [ ! -s "$idir/interpro2go" ]; then
   curl -s -L --retry 3 -o "$idir/interpro2go.part" "$ipr/interpro2go" && [ -s "$idir/interpro2go.part" ] && mv "$idir/interpro2go.part" "$idir/interpro2go" || die "interpro2go"
 fi
-curl -s -L "$ipr/release_notes.txt" | sed -n '3p' > "$idir/RELEASE.txt"
+curl -s -L "$ipr/release_notes.txt" | grep -m1 '^Release [0-9]' > "$idir/RELEASE.txt"
 
 echo '== protein2ipr (filtered while downloading)'
 if [ ! -s "$idir/protein2ipr.dat.gz" ]; then
   # accessions of all UniProt entries of the loaded taxa (primary and secondary)
-  grep -h -o '<accession>[^<]*</accession>' "$udir"/*_uniprot_*.xml | sed 's/<[^>]*>//g' | sort -u > "$idir/accessions.txt"
+  for t in $taxa; do cat "$udir/${t}_uniprot_sprot.xml" "$udir/${t}_uniprot_trembl.xml"; done \
+    | grep -o '<accession>[^<]*</accession>' | sed 's/<[^>]*>//g' | sort -u > "$idir/accessions.txt"
   [ -s "$idir/accessions.txt" ] || die "no UniProt accessions found"
   echo "$(wc -l < "$idir/accessions.txt") accessions"
-  curl -s -L --retry 3 --max-time 20000 "$ipr/protein2ipr.dat.gz" \
+  # one connection to ftp.ebi.ac.uk gives about 1 MB/s (3.5 hours for 13.7 GB); fetch_ranges.py reads parallel byte ranges
+  # in order (about 25 minutes)
+  python3 -I "$here/fetch_ranges.py" "$ipr/protein2ipr.dat.gz" 64 8 \
     | gzip -dc \
     | awk -F'\t' 'NR==FNR { a[$1]; next } ($1 in a)' "$idir/accessions.txt" - \
     | gzip -c > "$idir/protein2ipr.dat.gz.part"
