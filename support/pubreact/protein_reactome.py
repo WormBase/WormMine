@@ -2,7 +2,7 @@
 """
 usage: protein_reactome.py UniProt2Reactome_All_Levels.txt Protein.xml.gz > Protein2Reactome_All_Levels.txt
 
-Makes the input of the second worm-reactome source (reactome.idType = protein), which fills Protein.pathways.
+Makes the input of the second worm-reactome source (reactome.id.type = protein), which fills Protein.pathways.
 Reactome annotates UniProt accessions; WormBase proteins carry the accession of their UniProt entry (DB_info
 UniProt / UniProtAcc of the Protein dump, the Protein.primaryAccession of the mine). Each C. elegans row of
 UniProt2Reactome is written once per WormBase protein that carries the accession, with the protein id in the first

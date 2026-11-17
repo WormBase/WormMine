@@ -603,7 +603,7 @@
 		<property name="src.data.dir" location="&datadir;/reactome"/>
 		<property name="src.data.dir.includes" value="Protein2Reactome_All_Levels.txt"/>
 		<property name="reactome.taxon" value="&c_elegans_taxon_id;"/>
-		<property name="reactome.idType" value="protein"/>
+		<property name="reactome.id.type" value="protein"/>
 	</source>
 
 	<!-- BioGRID and IntAct physical interactions that WormBase does not already hold (exclude files from
