@@ -73,13 +73,16 @@
 		<property name="data.set" value="AceDB XML (Paper links)"/>
 	</source>
 
-	<!-- PubMed records (abstract, MeSH, DOI, and the bibliographic fields WormBase lacks) from an efetch cache made
-	     with worm-pubmed/prep/fetch_pubmed.py. Merges on pubMedId; wb-acedb-paper wins every field both set
-	     (genomic_priorities.properties). Replaces update-publications, see worm-pubmed/README.md. -->
+	<!-- PubMed records (abstract, MeSH, issue, and the bibliographic fields a paper lacks) from an efetch cache made
+	     with worm-pubmed/prep/fetch_pubmed.py. Merges on pubMedId. The field list from prep/wb_paper_fields.py keeps
+	     PubMed values out of every field the WormBase paper has: a priority entry would not fill missing fields
+	     (the higher source wins even with a null) and no entry aborts on conflicting values. Replaces
+	     update-publications, see worm-pubmed/README.md. -->
 	<source name="worm-pubmed" type="worm-pubmed" dump="false">
 		<property name="src.data.dir" location="&datadir;/pubmed"/>
 		<property name="src.data.dir.includes" value="pubmed_*.xml.gz"/>
-		<property name="pubmed.loadAuthors" value="false"/>
+		<property name="pubmed.wormbaseFieldsFile" value="&datadir;/pubmed/wb_paper_fields.tsv"/>
+		<property name="pubmed.loadAuthors" value="missing"/>
 	</source>
 
 	<!-- Sequence Ontology (Alliance so.obo). Loaded from OBO: the SOTerm stubs of the wormbase-acedb sources merge with
