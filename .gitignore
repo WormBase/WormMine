@@ -16,3 +16,5 @@ wormmine_dump.final*
 
 
 build/**
+__pycache__/
+*.pyc
