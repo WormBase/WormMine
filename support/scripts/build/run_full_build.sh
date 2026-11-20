@@ -32,6 +32,8 @@
 #   --fresh               forget finished steps (logs of the old run are kept with a .old suffix)
 #   --dry-run             run only the guard and the model check (and install/model build), no database call
 #   --xmx SIZE            gradle JVM heap                          [7g]
+#   --jvm-opts "OPTS"     extra JVM options for the gradle build JVM (appended to org.gradle.jvmargs after -Xmx),
+#                         for example the -D system properties that pin the XML factory implementations [none]
 #
 # Never prints credential values. Run it from anywhere; it changes into --mine-dir.
 set -uo pipefail
@@ -42,7 +44,7 @@ NAME=wormmine
 LOGS=""
 EXPECTED="${EXPECTED_CLASSES:-}"
 MINE_URL=https://wormmine.alliancegenome.org
-SKIP_INSTALL=0; FRESH=0; DRY=0; XMX=7g; SKIP_PP=""
+SKIP_INSTALL=0; FRESH=0; DRY=0; XMX=7g; SKIP_PP=""; JVMOPTS=""
 PROD=""; ITEMS=""; UPROF=""
 
 while [ $# -gt 0 ]; do
@@ -61,6 +63,7 @@ while [ $# -gt 0 ]; do
     --fresh) FRESH=1; shift;;
     --dry-run) DRY=1; shift;;
     --xmx) XMX="$2"; shift 2;;
+    --jvm-opts) JVMOPTS="$2"; shift 2;;
     -h|--help) sed -n 2,40p "$0"; exit 0;;
     *) echo "unknown option $1" >&2; exit 2;;
   esac
@@ -72,7 +75,7 @@ done
 LOGS="${LOGS:-$(dirname "$MINE")/logs/full_build}"
 mkdir -p "$LOGS" || exit 2
 export GRADLE_OPTS="${GRADLE_OPTS:--Xmx1g}"
-JV="-Dorg.gradle.jvmargs=-Xmx$XMX"
+JV="-Dorg.gradle.jvmargs=-Xmx$XMX${JVMOPTS:+ $JVMOPTS}"
 cd "$MINE" || exit 2
 
 # ---- guard ---------------------------------------------------------------------------------------------------------
@@ -105,7 +108,7 @@ run_step() {
   [ -f "$LOGS/$tag.done" ] && { L "skip $tag (done)"; return 0; }
   guard || { L "ABORT: guard failed before $tag"; exit 3; }
   local start=$(date +%s) rc
-  ./gradlew --no-daemon $JV "$@" 2>&1 < /dev/null | tee "$LOGS/$tag.log" > /dev/null
+  ./gradlew --no-daemon "$JV" "$@" 2>&1 < /dev/null | tee "$LOGS/$tag.log" > /dev/null
   rc=${PIPESTATUS[0]}
   echo "$tag rc=$rc $(( $(date +%s) - start ))s" | tee -a "$LOGS/timings.txt"
   if [ $rc -ne 0 ] || ! grep -q "BUILD SUCCESSFUL" "$LOGS/$tag.log"; then L "FAILED $tag (see $LOGS/$tag.log)"; exit 1; fi
@@ -124,7 +127,7 @@ if [ $SKIP_INSTALL = 0 ]; then
 fi
 
 L "model: :dbmodel:clean :dbmodel:build"
-./gradlew --no-daemon $JV :dbmodel:clean :dbmodel:build 2>&1 < /dev/null | tee "$LOGS/00b_model.log" > /dev/null
+./gradlew --no-daemon "$JV" :dbmodel:clean :dbmodel:build 2>&1 < /dev/null | tee "$LOGS/00b_model.log" > /dev/null
 grep -q "BUILD SUCCESSFUL" "$LOGS/00b_model.log" || { L "FAILED model build (see $LOGS/00b_model.log)"; exit 1; }
 
 # class check: python reads the built model, the project.xml source types and every additions file
