@@ -474,13 +474,72 @@
       </source>
 
 
-        <source name="wb-acedb-strain" type="wormbase-acedb" dump="true">
-       	        <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/XML" />
-        	<property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
-		<property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
-	        <property name="source.class" value="Strain"/>
-        	<property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strin-rejects.xml"/>
-	        <property name="data.set" value="AceDB XML (Strain)"/>
+        <!-- Strain: one source per chunk (support/scripts/deploy/split_deploy/strain_chunks.py), each in its own JVM.
+             One JVM and one transaction for all 6.1M allele references ran out of heap three times (2026-11).
+             Same mapping, keys and DataSet in every chunk; keep the names in genomic_priorities.properties. -->
+        <source name="wb-acedb-strain-1" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/1" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-1-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
+        </source>
+        <source name="wb-acedb-strain-2" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/2" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-2-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
+        </source>
+        <source name="wb-acedb-strain-3" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/3" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-3-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
+        </source>
+        <source name="wb-acedb-strain-4" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/4" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-4-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
+        </source>
+        <source name="wb-acedb-strain-5" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/5" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-5-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
+        </source>
+        <source name="wb-acedb-strain-6" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/6" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-6-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
+        </source>
+        <source name="wb-acedb-strain-7" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/7" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-7-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
+        </source>
+        <source name="wb-acedb-strain-8" type="wormbase-acedb" dump="true">
+                <property name="src.data.dir" location="&datadir;/wormbase-acedb/strain/chunks/8" />
+                <property name="mapping.file" value="&datadir;/wormbase-acedb/strain/mapping/strain_mapping.properties" />
+                <property name="key.file"  value="../wormmine-bio-sources/wormbase-acedb/src/main/resources/wormbase-acedb_keys.properties" />
+                <property name="source.class" value="Strain"/>
+                <property name="rejects.file" value="&datadir;/wormbase-acedb/strain/wormbase-acedb-strain-8-rejects.xml"/>
+                <property name="data.set" value="AceDB XML (Strain)"/>
         </source> 
 
 

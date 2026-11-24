@@ -32,6 +32,9 @@
 #   --fresh               forget finished steps (logs of the old run are kept with a .old suffix)
 #   --dry-run             run only the guard and the model check (and install/model build), no database call
 #   --xmx SIZE            gradle JVM heap                          [7g]
+#   --analyze-after RE    after every source step whose name matches the egrep RE (and that ran in this call, not one
+#                         skipped as done), run ANALYZE on the tracker table: the tracker is the biggest table and its
+#                         statistics go stale while chunked sources add tens of millions of rows [none]
 #   --jvm-opts "OPTS"     extra JVM options for the gradle build JVM (appended to org.gradle.jvmargs after -Xmx),
 #                         for example the -D system properties that pin the XML factory implementations [none]
 #
@@ -44,7 +47,7 @@ NAME=wormmine
 LOGS=""
 EXPECTED="${EXPECTED_CLASSES:-}"
 MINE_URL=https://wormmine.alliancegenome.org
-SKIP_INSTALL=0; FRESH=0; DRY=0; XMX=7g; SKIP_PP=""; JVMOPTS=""
+SKIP_INSTALL=0; FRESH=0; DRY=0; XMX=7g; SKIP_PP=""; JVMOPTS=""; ANALYZE_RE=""
 PROD=""; ITEMS=""; UPROF=""
 
 while [ $# -gt 0 ]; do
@@ -64,6 +67,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1; shift;;
     --xmx) XMX="$2"; shift 2;;
     --jvm-opts) JVMOPTS="$2"; shift 2;;
+    --analyze-after) ANALYZE_RE="$2"; shift 2;;
     -h|--help) sed -n 2,40p "$0"; exit 0;;
     *) echo "unknown option $1" >&2; exit 2;;
   esac
@@ -176,9 +180,21 @@ t = re.sub(r"&[A-Za-z_0-9]+;", "X", t[t.index("<project"):])
 for s in ET.fromstring(t).find("sources"):
     print(s.get("name"))
 PY
+# analyze_tracker : ANALYZE the tracker of the production database (the guard has just passed in run_step)
+analyze_tracker() {
+  local f="$HOME/.intermine/$NAME.properties"; [ -f "$f" ] || f="$MINE/$NAME.properties"
+  g() { grep -E "^db.production.datasource.$1[[:space:]]*=" "$f" | tail -1 | cut -d= -f2- | tr -d ' \r'; }
+  local host usr port; host=$(g serverName); usr=$(g user); port=$(g portNumber)
+  PGPASSWORD=$(g password) psql -h "$host" ${port:+-p "$port"} -U "$usr" -d "$PROD" -v ON_ERROR_STOP=1 \
+      -c "ANALYZE tracker" 2>&1 | tee -a "$LOGS/analyze.log" > /dev/null
+  L "ANALYZE tracker rc=${PIPESTATUS[0]}"
+}
 n=0
 while read -r src; do
-  n=$((n+1)); run_step "$(printf '%02d_%s' $n "$src")" integrate -Psource="$src"
+  n=$((n+1)); tag="$(printf '%02d_%s' $n "$src")"
+  ran=1; [ -f "$LOGS/$tag.done" ] && ran=0
+  run_step "$tag" integrate -Psource="$src"
+  if [ -n "$ANALYZE_RE" ] && [ $ran = 1 ] && echo "$src" | grep -Eq "$ANALYZE_RE"; then analyze_tracker; fi
 done < "$LOGS/source_order.txt"
 
 # ---- post-processes (one JVM each) -----------------------------------------------------------------------------------
