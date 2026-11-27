@@ -14,4 +14,6 @@ dump Strain | text_prep \
 # (1.9 million objects) in one JVM ran out of heap three times. strain_chunks.py splits the file by allele references
 # into STRAIN_CHUNKS (default 8) files, one per project.xml source wb-acedb-strain-1 .. -N (src.data.dir
 # <datadir>/wormbase-acedb/strain/chunks/<k>). Keep N equal to the number of sources in project.xml.
-python3 -I "$(dirname "$0")/strain_chunks.py" "$ACEDIR/strain" "${STRAIN_CHUNKS:-8}"
+# It first checks that every prepped record is well-formed and that the record count equals the dump's, and stops otherwise.
+python3 -I "$(dirname "$0")/strain_chunks.py" "$ACEDIR/strain" "${STRAIN_CHUNKS:-8}" --expect-records "$(dump Strain | grep -c '^<Strain>')"
+# After the load, run_full_build.sh --fail-on-rejects '^wb-acedb-strain-[0-9]+$' stops on a non-empty per-chunk rejects file.

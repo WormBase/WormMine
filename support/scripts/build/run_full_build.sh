@@ -35,6 +35,9 @@
 #   --analyze-after RE    after every source step whose name matches the egrep RE (and that ran in this call, not one
 #                         skipped as done), run ANALYZE on the tracker table: the tracker is the biggest table and its
 #                         statistics go stale while chunked sources add tens of millions of rows [none]
+#   --fail-on-rejects RE  after every source step whose name matches the egrep RE, stop (exit 5) when the source's rejects file
+#                         (property rejects.file in project.xml) is not empty: the converter writes there every object it
+#                         could not convert, and the rc2 build lost 218 Strain records that way without any error [none]
 #   --jvm-opts "OPTS"     extra JVM options for the gradle build JVM (appended to org.gradle.jvmargs after -Xmx),
 #                         for example the -D system properties that pin the XML factory implementations [none]
 #
@@ -47,7 +50,7 @@ NAME=wormmine
 LOGS=""
 EXPECTED="${EXPECTED_CLASSES:-}"
 MINE_URL=https://wormmine.alliancegenome.org
-SKIP_INSTALL=0; FRESH=0; DRY=0; XMX=7g; SKIP_PP=""; JVMOPTS=""; ANALYZE_RE=""
+SKIP_INSTALL=0; FRESH=0; DRY=0; XMX=7g; SKIP_PP=""; JVMOPTS=""; ANALYZE_RE=""; REJECTS_RE=""
 PROD=""; ITEMS=""; UPROF=""
 
 while [ $# -gt 0 ]; do
@@ -68,6 +71,7 @@ while [ $# -gt 0 ]; do
     --xmx) XMX="$2"; shift 2;;
     --jvm-opts) JVMOPTS="$2"; shift 2;;
     --analyze-after) ANALYZE_RE="$2"; shift 2;;
+    --fail-on-rejects) REJECTS_RE="$2"; shift 2;;
     -h|--help) sed -n 2,40p "$0"; exit 0;;
     *) echo "unknown option $1" >&2; exit 2;;
   esac
@@ -189,12 +193,34 @@ analyze_tracker() {
       -c "ANALYZE tracker" 2>&1 | tee -a "$LOGS/analyze.log" > /dev/null
   L "ANALYZE tracker rc=${PIPESTATUS[0]}"
 }
+# check_rejects <source> : exit 5 when the rejects file of the source (project.xml rejects.file) has content
+check_rejects() {
+  local rf
+  rf=$(python3 -I - "$MINE/project.xml" "$1" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+t = open(sys.argv[1]).read()
+ents = dict(re.findall(r'<!ENTITY\s+(\w+)\s+"([^"]*)"', re.sub(r"<!--.*?-->", "", t, flags=re.S)))
+t = re.sub(r"<!--.*?-->", "", t, flags=re.S)
+t = re.sub(r"&(\w+);", lambda m: ents.get(m.group(1), "X"), t[t.index("<project"):])
+for s in ET.fromstring(t).find("sources"):
+    if s.get("name") == sys.argv[2]:
+        for p in s.findall("property"):
+            if p.get("name") == "rejects.file":
+                print(p.get("location") or p.get("value"))
+PY
+)
+  if [ -z "$rf" ]; then L "reject check: $1 has no rejects.file in project.xml"; exit 5; fi
+  if [ -s "$rf" ]; then L "ABORT: $1 rejected objects, $rf is $(wc -c < "$rf") bytes (objects the converter could not convert are not in the mine)"; exit 5; fi
+  L "reject check ok: $1 ($rf empty)"
+}
 n=0
 while read -r src; do
   n=$((n+1)); tag="$(printf '%02d_%s' $n "$src")"
   ran=1; [ -f "$LOGS/$tag.done" ] && ran=0
   run_step "$tag" integrate -Psource="$src"
   if [ -n "$ANALYZE_RE" ] && [ $ran = 1 ] && echo "$src" | grep -Eq "$ANALYZE_RE"; then analyze_tracker; fi
+  if [ -n "$REJECTS_RE" ] && [ $ran = 1 ] && echo "$src" | grep -Eq "$REJECTS_RE"; then check_rejects "$src"; fi
 done < "$LOGS/source_order.txt"
 
 # ---- post-processes (one JVM each) -----------------------------------------------------------------------------------
