@@ -1,0 +1,23 @@
+<Strain>WBStrain00050164
+  <Contains>
+    <Gene></Gene>
+    <Variation></Variation>
+  </Contains>
+  <Location>
+    <Laboratory>KU</Laboratory>
+  </Location>
+  <Remark>
+    <Text><![CDATA[a remark]]></Text>
+  </Remark>
+</Strain>
+
+<Strain>WBStrain00000002
+  <Contains>
+    <Gene>WBGene00000777</Gene>
+    <Gene></Gene>
+    <Variation>WBVar00000001</Variation>
+  </Contains>
+  <Remark>
+    <Text><![CDATA[second]]></Text>
+  </Remark>
+</Strain>

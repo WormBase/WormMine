@@ -41,7 +41,9 @@ import sys
 OPEN_ONLY = re.compile(rb'^(\s*)<([A-Za-z_]\w*)>\s*$')
 CLOSE = re.compile(rb'^(\s*)</([A-Za-z_]\w*)>\s*$')
 LEAF_OR_OPEN = re.compile(rb'^(\s*)<([A-Za-z_]\w*)>(.*)$')
-GENE_REF = re.compile(rb'^(\s+)<Gene>\s*(\S[^<]*?)\s*(</Gene>)?\s*$')
+# the id must not start with '<': with the wide id pattern an empty <Gene></Gene> would otherwise match with the id
+# '</Gene>' and swallow every line up to the next closing Gene tag (63,900 Strain records, 239 truncated)
+GENE_REF = re.compile(rb'^(\s+)<Gene>\s*([^\s<][^<]*?)\s*(</Gene>)?\s*$')
 OBJECT_START = re.compile(rb'^<[A-Za-z_]\w*>(.*)$')
 SKIP_PARENTS = {b'Historical_gene'}
 
