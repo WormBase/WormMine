@@ -10,6 +10,9 @@ python3 "$here/../prep_gene_ids.py" --ids "$tmp/ids" --dropped "$tmp/dropped" "$
 [ "$(sort "$tmp/ids" | tr '\n' ' ')" = "WBGene00000001 WBGene00000003 " ] || fail "kept ids: $(cat "$tmp/ids")"
 grep -q $'chrIII_pilon.g6684\ttier3 pilon' "$tmp/dropped" || fail "pilon gene not dropped"
 grep -q $'WBGene00000002\tno species' "$tmp/dropped" || fail "gene without species not dropped"
+grep -q $'VC2010_ceN108_RF01611_980\tjunk id' "$tmp/dropped" || fail "VC2010 gene not dropped"
+grep -q $'TmpGeneID_CE.1234\tjunk id' "$tmp/dropped" || fail "TmpGeneID_CE gene not dropped"
+! grep -q 'VC2010_\|TmpGeneID_CE' "$tmp/ids" || fail "junk gene id in the id list"
 grep -q 'WBGene00000099' "$tmp/gene_out.xml" || fail "gene object content changed"
 
 python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" "$here/refs_small.xml" "$tmp/refs_out.xml" 2>/dev/null
@@ -52,6 +55,15 @@ python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" --id-pattern '\S+$'
 for gone in CSP29.g10896 HGNC:9508 WBPerson1; do ! grep -q "$gone" "$tmp/nonwb_all.xml" || fail "$gone not removed"; done
 grep -q 'WBGene00000001' "$tmp/nonwb_all.xml" || fail "loaded gene lost with the wide pattern"
 grep -q 'FB:FBgn0011020' "$tmp/nonwb_all.xml" || fail "Historical_gene reference removed"
+
+# empty <Gene></Gene> elements (Strain Contains blocks) are not references: with the wide pattern they once matched with the id
+# '</Gene>' and swallowed the rest of the record (239 truncated Strain records in the rc2 build)
+python3 "$here/../filter_gene_refs.py" --gene-ids "$tmp/ids" --id-pattern '\S+$' "$here/refs_empty.xml" "$tmp/empty_out.xml" 2>/dev/null
+for kept in '<Gene></Gene>' '<Variation></Variation>' '<Laboratory>KU' 'a remark' 'WBVar00000001' 'second'; do
+  grep -q "$kept" "$tmp/empty_out.xml" || fail "empty Gene element swallowed its record: $kept lost"
+done
+! grep -q 'WBGene00000777' "$tmp/empty_out.xml" || fail "unloaded gene survived next to an empty Gene element"
+[ "$(grep -c '^</Strain>' "$tmp/empty_out.xml")" = 2 ] || fail "Strain records not closed"
 
 # Person: public profile only, invalid persons dropped, references to dropped persons removed
 python3 "$here/../prep_person.py" --stats "$tmp/person_stats.json" "$here/person_small.xml" "$tmp/person_out.xml" 2>/dev/null

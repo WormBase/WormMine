@@ -19,6 +19,11 @@ A Panther id is looked up in api/alliance-genes.tsv, restricted to the taxon of 
   4. zgc=<n>: the synonym zgc:<n> of exactly one gene.
 Rows that match none (or more than one gene) are written unchanged and listed in the report. Species other than human, mouse,
 rat, zebrafish, fly and yeast, and ids of the form Gene=<symbol>, are left alone.
+
+Rows whose C. elegans side is a bare ORF name (CAEEL|Gene_ORFName=CELE_Y42G9A.6, CAEEL|Gene_ORFName=F55A11.4) are dropped:
+Panther names those genes by locus, not by WBGene id, so they became stub Gene objects (22 CELE_*, 2 bare loci, 273
+Homologue rows each way in the rc2 build) that merge with no WormBase gene and carry no symbol. The remaining C. elegans
+rows (CAEEL|WormBase=WBGene..., CAEEL|EnsemblGenome=WBGene...) are kept.
 """
 import gzip
 import re
@@ -148,9 +153,13 @@ def main(panther, genes, out, report=None):
     stats = defaultdict(int)
     unresolved = set()
     changed = {}
+    dropped = 0
     with opener(panther) as fin, open(out, "w", encoding="utf-8") as fout:
         for line in fin:
             c = line.rstrip("\n").split("\t")
+            if any(col.startswith("CAEEL|Gene_ORFName=") for col in c[:2]):
+                dropped += 1
+                continue
             if len(c) >= 2 and (c[0].startswith("CAEEL|") != c[1].startswith("CAEEL|")):
                 for i in (0, 1):
                     if not c[i].startswith("CAEEL|"):
@@ -159,7 +168,8 @@ def main(panther, genes, out, report=None):
                             changed[c[i].split("|UniProtKB")[0]] = new.split("|UniProtKB")[0]
                         c[i] = new
             fout.write("\t".join(c) + "\n")
-    print("prepare_panther: %d distinct ids rewritten, %d ids unresolved" % (len(changed), len(unresolved)), file=sys.stderr)
+    print("prepare_panther: %d distinct ids rewritten, %d ids unresolved, %d rows with a bare C. elegans ORF name dropped"
+          % (len(changed), len(unresolved), dropped), file=sys.stderr)
     for k in sorted(stats):
         print("  %-40s %9d rows" % (k, stats[k]), file=sys.stderr)
     if report:

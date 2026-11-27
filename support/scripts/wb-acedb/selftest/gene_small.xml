@@ -53,3 +53,19 @@
   </Identity>
 </Gene>
 
+
+<Gene>VC2010_ceN108_RF01611_980
+  <Identity>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Identity>
+</Gene>
+
+<Gene>TmpGeneID_CE.1234
+  <Identity>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Identity>
+</Gene>
