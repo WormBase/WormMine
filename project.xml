@@ -856,7 +856,7 @@
      </source>
 -->
 
-	<source name="entrez-organism" type="entrez-organism">
+	<source name="entrez-organism" type="wormmine-entrez-organism">
         <property name="src.data.file" location="&datadir;/entrez-organism/organisms.xml"/>
     </source>
 
