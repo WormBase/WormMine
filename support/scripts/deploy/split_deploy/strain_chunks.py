@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Split prepped_strain.xml.gz into N chunk files, one per project.xml source wb-acedb-strain-1 .. -N.
 
-usage: strain_chunks.py <strain dir> [N]      (strain dir = <datadir>/wormbase-acedb/strain, N default 8)
+usage: strain_chunks.py <strain dir> [N] [--expect-records R]
+       (strain dir = <datadir>/wormbase-acedb/strain, N default 8, R = number of <Strain> records in the dump)
+
+Checks before anything is written (exit 1 on the first problem, so a bad prep never reaches the loader): every record is
+well-formed XML ending in </Strain>, and with --expect-records the record count equals the dump's. The rc2 build lost 239
+Strain records (218 rejected by the converter, 21 loaded without their allele links) to a truncated prepped file that
+nothing noticed until the comparison with production.
 
 Why: the Strain source loads about 6.1 million allele references (1.9 million objects) in one JVM and one
 transaction. The 2026-11 scratch builds ran out of heap or sat in full GC at 1.75 million objects, three times.
@@ -23,6 +29,7 @@ import gzip
 import json
 import os
 import sys
+import xml.etree.ElementTree as ET
 
 ALLELE_PREFIX = "      <Variation>WB"
 START = "<Strain>"
@@ -47,13 +54,42 @@ def records(path):
         yield cur, refs
 
 
+def validate(path, expect):
+    """Every record must parse as XML and end with </Strain>; the count must match the dump when it is given."""
+    bad, count = [], 0
+    for lines, _ in records(path):
+        count += 1
+        text = "".join(lines)
+        name = lines[0].strip()
+        if text.rstrip().splitlines()[-1].strip() != "</Strain>":
+            bad.append("%s: does not end with </Strain>" % name)
+            continue
+        try:
+            ET.fromstring(text)
+        except ET.ParseError as err:
+            bad.append("%s: %s" % (name, err))
+    if bad:
+        sys.exit("PREPPED STRAIN FILE INVALID: %d of %d records are truncated or malformed, for example:\n  %s"
+                 % (len(bad), count, "\n  ".join(bad[:20])))
+    if expect is not None and count != expect:
+        sys.exit("PREPPED STRAIN FILE INVALID: %d records, the dump has %d" % (count, expect))
+    print("prepped strain file ok: %d well-formed records" % count)
+
+
 def main():
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    expect = None
+    if "--expect-records" in args:
+        i = args.index("--expect-records")
+        expect = int(args[i + 1])
+        del args[i:i + 2]
+    if not args:
         sys.exit(__doc__)
-    sdir = sys.argv[1]
-    n = int(sys.argv[2]) if len(sys.argv) > 2 else 8
+    sdir = args[0]
+    n = int(args[1]) if len(args) > 1 else 8
     src = os.path.join(sdir, "XML", "prepped_strain.xml.gz")
     outdir = os.path.join(sdir, "chunks")
+    validate(src, expect)
 
     # pass 1: weights
     weights = []

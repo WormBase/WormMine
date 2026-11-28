@@ -6,7 +6,9 @@ usage: prep_gene_ids.py --ids gene_ids.txt [--dropped dropped_genes.tsv] [in.xml
 in:   prepped Gene source (wormbase-acedb/gene/XML/prepped_gene.xml.gz), objects separated by blank lines
 out:  the same objects without
         * tier3 scaffold genes named chr<roman>_pilon.g<N> (about 21,000; C. elegans pilon-polished
-          scaffolds from a tier3 stub import that carry no WBGene id and no curation), and
+          scaffolds from a tier3 stub import that carry no WBGene id and no curation),
+        * junk C. elegans genes VC2010_* (1,287, Million Mutation Project call ids) and TmpGeneID_CE.* (41): top-level
+          objects of the WS298 Gene.xml that nothing refers to and that production never loaded, and
         * objects with no Identity/Species/Species (the mapping sets organism.name from it; such a
           gene would load without an organism).
 ids:  one primary identifier per line for every object that stays in the output. The ids are the filter
@@ -22,6 +24,7 @@ import re
 import sys
 
 PILON = re.compile(rb'^chr\w+_pilon\.g\d+$')
+JUNK = re.compile(rb'^(VC2010_|TmpGeneID_CE\.)')
 SPECIES = re.compile(rb'^ {6}<Species>([^<]+)</Species>\s*$')
 
 
@@ -45,6 +48,8 @@ def classify(lines):
     gene_id = first[len(b'<Gene>'):].strip()
     if PILON.match(gene_id):
         return gene_id, 'tier3 pilon'
+    if JUNK.match(gene_id):
+        return gene_id, 'junk id'
     in_identity = False
     for line in lines[1:]:
         if line.startswith(b'  <Identity>'):
@@ -70,7 +75,7 @@ def main():
     src, dst = open_in(args.infile), open_out(args.outfile)
     ids_out = open(args.ids, 'wb')
     dropped_out = open(args.dropped, 'w') if args.dropped else None
-    stats = {'objects': 0, 'kept': 0, 'dropped_tier3_pilon': 0, 'dropped_no_species': 0, 'duplicate_ids': 0}
+    stats = {'objects': 0, 'kept': 0, 'dropped_tier3_pilon': 0, 'dropped_no_species': 0, 'dropped_junk_id': 0, 'duplicate_ids': 0}
     seen = set()
 
     def finish(lines):
@@ -87,6 +92,8 @@ def main():
             return
         if reason == 'tier3 pilon':
             stats['dropped_tier3_pilon'] += 1
+        elif reason == 'junk id':
+            stats['dropped_junk_id'] += 1
         elif reason == 'no species':
             stats['dropped_no_species'] += 1
         if dropped_out:
