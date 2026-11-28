@@ -789,6 +789,22 @@
       <property name="alliance.organisms" value="6239"/>
       <property name="alliance.partners" value="9606 10090 10116 7955 7227 4932"/>
    </source>
+   <!-- DIOPT 9.1 (DRSC, https://www.flyrnai.org/diopt) orthologs of WormBase genes with human, mouse, rat, zebrafish, fly
+        and yeast genes, as Homologue items of the DataSet "DIOPT orthology 9.1" with source DIOPT. Same converter and
+        input layout as alliance-orthologs (type alliance-orthologs, alliance.source / alliance.dataset /
+        alliance.datasource set the labels); support/diopt/prepare_diopt_data.py writes ORTHOLOGY-DIOPT.tsv (both
+        directions, partner ids as Alliance curies) from the DIOPT REST API. It is a separate data set by design: the Alliance
+        pairs are not merged with it (Homologue has no key), as Alliance and Panther are not merged. The species filter is
+        done by the prepare script, so there is no alliance.partners here (that property demands that it removes a row).
+        Load order: after alliance-orthologs and alliance-gene-symbols (partner genes merge on primaryIdentifier). -->
+   <source name="diopt-orthologs" type="alliance-orthologs" dump="false">
+      <property name="src.data.dir" location="&datadir;/diopt/9.1"/>
+      <property name="src.data.dir.includes" value="ORTHOLOGY-DIOPT.tsv"/>
+      <property name="alliance.organisms" value="6239"/>
+      <property name="alliance.source" value="DIOPT"/>
+      <property name="alliance.dataset" value="DIOPT orthology 9.1"/>
+      <property name="alliance.datasource" value="DRSC"/>
+   </source>
    <!-- Symbols for the partner genes Panther creates with an identifier only (same primaryIdentifier, so they merge).
         The input holds only genes of the orthology and Panther files (prepare_alliance_data.py). -->
    <source name="alliance-gene-symbols" type="alliance-gene-symbols" dump="false">
