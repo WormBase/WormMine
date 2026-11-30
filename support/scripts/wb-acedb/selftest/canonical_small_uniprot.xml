@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uniprot xmlns="http://uniprot.org/uniprot">
+<entry dataset="Swiss-Prot"><accession>P00001</accession>
+<dbReference type="WormBase" id="T01A1.1"><property type="protein sequence ID" value="CE00001"/><property type="gene ID" value="WBGene00000001"/></dbReference>
+<dbReference type="WormBase" id="T01A1.1b"><property type="protein sequence ID" value="CE00002"/></dbReference>
+<sequence length="17" mass="1000">MKKLLAAGG HHHHSSSS</sequence></entry>
+<entry dataset="TrEMBL"><accession>P00003</accession>
+<dbReference type="WormBase" id="X"><property type="protein sequence ID" value="CE00003"/></dbReference>
+<sequence length="14" mass="1">MAAAAAAAAAAAAA</sequence></entry>
+<entry dataset="TrEMBL"><accession>P00004</accession>
+<sequence length="13" mass="1">MEEEEEEEEEEEE</sequence></entry>
+<entry dataset="TrEMBL"><accession>P00005</accession>
+<sequence length="5" mass="1">MQQQQ</sequence></entry>
+</uniprot>

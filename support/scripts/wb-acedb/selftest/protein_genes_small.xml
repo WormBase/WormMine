@@ -1,0 +1,25 @@
+<Protein>WP:CE00001
+  <Visible>
+    <Corresponding_CDS>
+      <CDS>CDS:AA1.1a</CDS>
+      <CDS>CDS:AA1.1b</CDS>
+    </Corresponding_CDS>
+  </Visible>
+</Protein>
+
+<Protein>WP:CE00002
+  <Visible>
+    <Corresponding_CDS>
+      <CDS>CDS:AA2.1</CDS>
+    </Corresponding_CDS>
+  </Visible>
+</Protein>
+
+<Protein>WP:CE00003
+  <Visible>
+    <Corresponding_CDS>
+      <CDS>CDS:AA1.1a</CDS>
+      <CDS>CDS:AA1.1a</CDS>
+    </Corresponding_CDS>
+  </Visible>
+</Protein>

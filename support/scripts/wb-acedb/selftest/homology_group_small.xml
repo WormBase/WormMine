@@ -1,0 +1,37 @@
+<Homology_group>COG9001
+  <Title>
+    <Text>Test group</Text>
+  </Title>
+  <Group_type>
+    <eggNOG>
+      <eggNOG_code>
+        <Code_E></Code_E>
+      </eggNOG_code>
+    </eggNOG>
+  </Group_type>
+  <Protein>
+    <Protein>JA00001</Protein>
+    <Protein>ENSEMBL:ENSP00000000001</Protein>
+    <Protein>CE00001</Protein>
+    <Protein>CE99999</Protein>
+  </Protein>
+</Homology_group>
+
+<Homology_group>COG9002
+  <Protein>
+    <Protein>JA00002</Protein>
+    <Protein>CE99998</Protein>
+  </Protein>
+</Homology_group>
+
+<Homology_group>COG9003
+  <Protein>
+    <Protein>JA00003</Protein>
+  </Protein>
+</Homology_group>
+
+<Homology_group>COG9004
+  <Remark>
+    <Text>No members</Text>
+  </Remark>
+</Homology_group>

@@ -1,24 +1,34 @@
 #!/bin/bash
+# usage: deploy.sh WSnnn
+#
+# Builds the WormMine input directory (datadir) for one WormBase release: downloads, FASTA/GFF/ontology prep,
+# AceDB prep for the classes handled here, then split_deploy/*.sh for the classes it prepares.
+#
+# Settings (environment variables, all optional):
+#   DATADIR         output directory, must not exist or be empty (default /root/data/mine_input/datadir<WSnnn>).
+#                   project.xml reads it through the &datadir; entity (see set_scratch_config.sh).
+#   REUSE_DATADIR   1 = allow a non-empty DATADIR (resume; files already in place are kept)
+#   SOURCEDIR       AceDB XML dumps, <Class>.xml or <Class>.xml.gz (default /root/data/acedb_dumps/<WSnnn>)
+#   INTERMINE       WormMine checkout with the support/ directory (default /opt/intermine/wormmine)
+#   SEED_DIR        a finished datadir (for example an older build). When a download fails or comes back empty
+#                   (downloads.wormbase.org answers 403 on some hosts), the file is taken from SEED_DIR at the same
+#                   relative path, as <path> or <path>.gz. Without SEED_DIR a failed download stops the script.
+#   FTP_DIR         local copy of the release downloads (the files of downloads.wormbase.org/releases/<WSnnn>/species/*/*
+#                   and ONTOLOGY/*, flat, by file name). A file found there is used instead of a download.
+#   UNIPROT_TAXA, UNIPROT_RAW, INTERPRO_URL   see uniprot.sh (UniProt and InterPro downloads)
+#   SKIP_SPLIT      1 = do not run split_deploy/*.sh at the end (gene, RNAi and the other large classes are prepared there)
+#   STREAM_PREP     1 = run the prep chains of the small classes as pipes and write <prepped file>.gz (no unpacked dump on disk;
+#                   the source reads .xml.gz). Default 0: plain files, as before.
+#   KEEP_RAW        1 = keep the unpacked dumps and intermediate files of the prep chains (default: removed)
+#
+# Downloads go to a temporary file in the target directory and are moved into place only when they are not empty
+# (and, for .gz, when gzip -t passes), so a 403 never leaves an empty file that a later run mistakes for data.
 
-# set -x
-#Paulo Nuin Jan 2015, modified Feb 15 - Aug 2016, Feb 2018
+set -uo pipefail
 
-# TODO: not process XML files already processed
-
-#set the version to be accessed
-wbrel="$1"
+wbrel="${1:?usage: deploy.sh WSnnn}"
 echo 'Release version' "$wbrel"
 
-
-#################### Species ####################
-#                                               #
-#  species to be transferred                    #
-#  key:value structure with species             #
-#  "name" and BioProject number                 #
-#  required in order to get the right           #
-#  directory and file                           #
-#                                               #
-#################### Species ####################
 declare -A species=(["c_elegans"]="PRJNA13758"
                     ["b_malayi"]="PRJNA10729"
                     ["c_angaria"]="PRJNA51225"
@@ -34,182 +44,232 @@ declare -A species=(["c_elegans"]="PRJNA13758"
                     ["c_sinica"]="PRJNA194557"
                     ["t_muris"]="PRJEB126")
 
-# declare -A species=(["c_elegans"]="PRJNA13758")
-echo 'Deploying ' "$species"
+sourcedir="${SOURCEDIR:-/root/data/acedb_dumps/$wbrel}"
+intermine="${INTERMINE:-/opt/intermine/wormmine}"
+datadir="${DATADIR:-/root/data/mine_input/datadir$wbrel}"
+seeddir="${SEED_DIR:-}"
+ftpdir="${FTP_DIR:-}"
+acexmldir="$datadir/wormbase-acedb"
+testlab="$intermine/support/scripts"
+mappings="$intermine/support/properties_xpath"
+base="https://downloads.wormbase.org/releases/$wbrel"
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+[ -d "$sourcedir" ] || die "dump directory $sourcedir not found"
+[ -d "$intermine/support" ] || die "WormMine code not found at $intermine"
+case "$datadir" in /|"") die "DATADIR is empty or /";; esac
+if [ -n "$(ls -A "$datadir" 2>/dev/null)" ] && [ "${REUSE_DATADIR:-0}" != 1 ]; then
+  die "$datadir is not empty; use a fresh directory (or REUSE_DATADIR=1 to resume)"
+fi
+mkdir -p "$datadir" || die "cannot create $datadir"
+
+echo 'Dumps    ' "$sourcedir"
+echo 'Datadir  ' "$datadir"
+echo 'Code     ' "$intermine"
+echo 'Seed     ' "${seeddir:-none}"
 echo
-#sourcedir='/mnt/data/acedb_dumps/WS265/WS265-test-data'
-sourcedir='/root/data/acedb_dumps/'$wbrel'' # <---- XML dump location
-echo "$sourcedir"
 
-# example test data /root/data/acedb_dumps/WS261/WS261-test-data
-# sourcedir='/Users/nuin/Dropbox/intermine/WS262-test-data/'
+# fetch <url> <dest> [gz] : download to <dest>. With "gz" the URL is a gzip file and <dest> gets the decompressed
+# text. Falls back to SEED_DIR/<dest relative to datadir>[.gz]. Returns 1 when neither source gives a non-empty file.
+fetch() {
+  local url="$1" dest="$2" mode="${3:-}" tmp rel cand
+  mkdir -p "$(dirname "$dest")"
+  tmp="$(mktemp "$dest.part.XXXXXX")" || return 1
+  local local_copy=""
+  if [ -n "$ftpdir" ]; then
+    for cand in "$ftpdir/$(basename "$url")" "$ftpdir/$(basename "$url").gz"; do [ -s "$cand" ] && local_copy="$cand" && break; done
+  fi
+  if [ -n "$local_copy" ]; then
+    echo "using local copy $local_copy" >&2
+    case "$local_copy" in
+      *.gz) if gzip -t "$local_copy" 2>/dev/null; then gzip -dc "$local_copy" > "$tmp"; else : > "$tmp"; fi ;;
+      *) cp "$local_copy" "$tmp" ;;
+    esac
+  elif wget -q -O "$tmp" "$url" && [ -s "$tmp" ]; then
+    if [ "$mode" = gz ]; then
+      if gzip -t "$tmp" 2>/dev/null && gzip -dc "$tmp" > "$tmp.txt" && [ -s "$tmp.txt" ]; then
+        mv "$tmp.txt" "$tmp"
+      else
+        rm -f "$tmp.txt"; : > "$tmp"
+      fi
+    fi
+  else
+    : > "$tmp"
+  fi
+  if [ ! -s "$tmp" ] && [ -n "$seeddir" ]; then
+    rel="${dest#"$datadir"/}"
+    for cand in "$seeddir/$rel" "$seeddir/$rel.gz"; do
+      if [ -s "$cand" ]; then
+        echo "download failed, using seed $cand" >&2
+        case "$cand" in *.gz) gzip -dc "$cand" > "$tmp";; *) cp "$cand" "$tmp";; esac
+        break
+      fi
+    done
+  fi
+  if [ -s "$tmp" ]; then
+    mv "$tmp" "$dest"
+  else
+    rm -f "$tmp"
+    echo "ERROR: could not get $url" >&2
+    return 1
+  fi
+}
 
-echo 'Source directory is at' "$sourcedir"
-echo
-#################### Main dirs ##################
-#                                               #
-#  datadir - main data directory                #
-#  acexmldir - subdir for AceDB XML files       #
-#  pp - pre-processing dir with perl and bash   #
-#                                               #
-#################### Species ####################
+# dump_to <Class> <dest> : the AceDB dump as text in <dest>, whether it is stored as .xml or .xml.gz
+dump_to() {
+  local src="$sourcedir/$1.xml"
+  if [ -s "$src.gz" ]; then gzip -dc "$src.gz" > "$2"
+  elif [ -s "$src" ]; then cp "$src" "$2"
+  else echo "ERROR: dump $src(.gz) missing or empty" >&2; return 1; fi
+  [ -s "$2" ] || { echo "ERROR: $2 is empty" >&2; return 1; }
+}
 
-intermine='/opt/intermine/wormmine'
-datadir='/root/data/mine_input/datadir'$wbrel''
-acexmldir=$datadir'/wormbase-acedb'
-testlab=$intermine'/support/scripts/'
-# compara=$intermine'/support/scripts/deploy/compara'
-
-
-echo 'WormMine code is at ' "$intermine"
-echo 'WormMine datadir is at ' "$datadir"
-echo 'AceDB directory is at ' "$acexmldir"
-echo 'Perl scripts are at ' "$testlab"
-echo
+# put_mapping <dir> <file> : copy a mapping file from support/properties_xpath, always (the prepped file may exist)
+put_mapping() {
+  mkdir -p "$acexmldir/$1/mapping"
+  [ -s "$mappings/$2" ] || die "mapping $mappings/$2 not found"
+  cp -v "$mappings/$2" "$acexmldir/$1/mapping/"
+}
 
 ################### FTP ########################
 ################## Species ####################
 for spe in "${!species[@]}"
 do
-  echo species: "$spe" "${species["$spe"]}"
+  prj="${species["$spe"]}"
+  # only the species whose proteins project.xml loads (the others would be downloaded for nothing)
+  if ! grep -q "fasta/$spe/proteins/prepped" "$intermine/project.xml"; then
+    echo "species $spe: no protein source in project.xml, skipped"; continue
+  fi
+  echo species: "$spe" "$prj"
 
   #################### get the protein data ####################
   echo 'Getting protein data'
-  mkdir -vp "$datadir""/fasta/""$spe""/proteins/raw"
-  mkdir -vp "$datadir""/fasta/""$spe""/proteins/prepped"
-  cd "$datadir""/fasta/""$spe""/proteins/raw" || exit
-  if [ ! -f "$spe"."${species["$spe"]}"."$wbrel".protein.fa ]; then
-    echo "$spe"."${species["$spe"]}"."$wbrel".protein.fa 'not found'
-    echo 'transferring ' "$spe"."${species["$spe"]}"."$wbrel".protein.fa
-    echo 'ftp into' "https://downloads.wormbase.org/releases/""$wbrel""/species/""$spe""/""${species["$spe"]}""/""$spe"".""${species["$spe"]}"".""$wbrel"".protein.fa.gz"
-    wget -q  -O "$spe"."${species["$spe"]}"."$wbrel".protein.fa.gz "https://downloads.wormbase.org/releases/""$wbrel""/species/""$spe""/""${species["$spe"]}""/""$spe"".""${species["$spe"]}"".""$wbrel"".protein.fa.gz"
-    gunzip -v "$spe"."${species["$spe"]}"."$wbrel".protein.fa.gz
+  mkdir -vp "$datadir/fasta/$spe/proteins/raw" "$datadir/fasta/$spe/proteins/prepped"
+  raw="$datadir/fasta/$spe/proteins/raw/$spe.$prj.$wbrel.protein.fa"
+  if [ ! -s "$raw" ]; then
+    echo 'transferring' "$spe.$prj.$wbrel.protein.fa.gz"
+    fetch "$base/species/$spe/$prj/$spe.$prj.$wbrel.protein.fa.gz" "$raw" gz || die "protein FASTA for $spe"
   else
-    echo "$spe"."${species["$spe"]}"."$wbrel".protein.fa 'found, not transferring'
+    echo "$raw found, not transferring"
   fi
-    echo 'Pre-processing protein FASTA file'
-    awk '{ if (NF > 1) {split($2,res,"="); print ">"res[2]} else {print}}' < "$spe"."${species["$spe"]}"."$wbrel".protein.fa > "$datadir""/fasta/""$spe""/proteins/prepped/""$spe"."${species["$spe"]}"."$wbrel".protein.final.fa
+  echo 'Pre-processing protein FASTA file'
+  awk '{ if (NF > 1) {split($2,res,"="); print ">"res[2]} else {print}}' < "$raw" > "$datadir/fasta/$spe/proteins/prepped/$spe.$prj.$wbrel.protein.final.fa" || die "protein prep for $spe"
   echo
 done
 
-declare -A species2=(["c_elegans"]="PRJNA13758")
+spe=c_elegans
+prj="${species[$spe]}"
+echo species: "$spe" "$prj"
 
-for spe in "${!species2[@]}"
+# loaded() : true when project.xml reads the directory <$1> of the datadir (sources that are not loaded are not prepared)
+# XML comments are stripped first: a commented-out source (homologene, ensembl-compara) does not count as loaded.
+loaded() { local p; p="$(perl -0pe 's/<!--.*?-->//gs' "$intermine/project.xml")"; grep -q "$1" <<< "$p"; }
+
+#################### get the genomic data ####################
+echo 'Getting genomic data'
+mkdir -vp "$datadir/fasta/$spe/genomic"
+f="$datadir/fasta/$spe/genomic/$spe.$prj.$wbrel.genomic.fa"
+if ! loaded "fasta/$spe/genomic"; then
+  echo "no genomic FASTA source in project.xml, skipped"
+elif [ ! -s "$f" ]; then
+  fetch "$base/species/$spe/$prj/$spe.$prj.$wbrel.genomic.fa.gz" "$f" gz || die "genomic FASTA"
+else
+  echo "$f found, not transferring"
+fi
+echo
+
+for kind in mRNA CDS
 do
-  echo species: "$spe" "${species2["$spe"]}"
-
-  #################### get the genomic data ####################
-  echo 'Getting genomic data'
-  mkdir -vp "$datadir"'/fasta/'"$spe""/genomic"
-  cd "$datadir"'/fasta/'"$spe""/genomic" || exit
-  if [ ! -f "$spe"."${species2["$spe"]}"."$wbrel".genomic.fa ]; then
-    echo "$spe"."${species2["$spe"]}"."$wbrel".genomic.fa 'not found'
-    echo 'transferring ' "$spe"."${species2["$spe"]}"."$wbrel".genomic.fa.gz
-    wget -q  -O "$spe"."${species2["$spe"]}"."$wbrel".genomic.fa.gz "https://downloads.wormbase.org/releases/""$wbrel""/species/""$spe""/""${species2["$spe"]}""/""$spe"".""${species2["$spe"]}"".""$wbrel"".genomic.fa.gz"
-    gunzip  -v "$spe"."${species2["$spe"]}"."$wbrel".genomic.fa.gz
+  case "$kind" in
+    mRNA) loaded "fasta/$spe/transcript" || { echo "no transcript FASTA source in project.xml, skipped"; continue; } ;;
+    CDS)  loaded "fasta/$spe/cds" || { echo "no CDS FASTA source in project.xml, skipped"; continue; } ;;
+  esac
+  case "$kind" in
+    mRNA) label=Transcript; dir=transcript; prefix='Transcript:' ;;
+    CDS)  label=CDS;        dir=cds;        prefix='CDS:' ;;
+  esac
+  echo "Getting $label FASTA"
+  mkdir -vp "$datadir/fasta/$spe/$dir/raw" "$datadir/fasta/$spe/$dir/final"
+  raw="$datadir/fasta/$spe/$dir/raw/$spe.$prj.$wbrel.${kind}_transcripts.fa"
+  if [ ! -s "$raw" ]; then
+    fetch "$base/species/$spe/$prj/$spe.$prj.$wbrel.${kind}_transcripts.fa.gz" "$raw" gz || die "$label FASTA"
   else
-    echo "$spe"."${species2["$spe"]}"."$wbrel".genomic.fa 'found, not transferring'
+    echo "$raw found, not transferring"
   fi
+  echo "Pre-processing $label FASTA file"
+  sed "s/>/>$prefix/g" "$raw" | sed 's/gene=.*//g' > "$datadir/fasta/$spe/$dir/final/$spe.$prj.$wbrel.${kind}_transcripts.prepped.fa" || die "$label FASTA prep"
   echo
+done
 
-
-  echo 'Getting Transcript FASTA'
-  mkdir -vp "$datadir""/fasta/""$spe""/transcript/raw"
-  mkdir -vp "$datadir""/fasta/""$spe""/transcript/final"
-  cd "$datadir""/fasta/""$spe""/transcript/raw" || exit
-  if [ ! -f "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.fa ]; then
-    echo "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.fa 'not found'
-    echo 'transferring' "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.fa
-    wget -q  -O "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.fa.gz "https://downloads.wormbase.org/releases/""$wbrel""/species/""$spe""/""${species2["$spe"]}""/""$spe"".""${species2["$spe"]}"".""$wbrel"".mRNA_transcripts.fa.gz"
-    gunzip -v "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.fa.gz
+#################### get gff annotations ####################
+echo 'Getting gff data'
+mkdir -vp "$datadir/wormbase-gff3/raw" "$datadir/wormbase-gff3/final" "$datadir/wormbase-gff3/mapping"
+cp -v "$mappings/id_mapping.tab" "$datadir/wormbase-gff3/mapping/" || die "id_mapping.tab"
+if ! loaded "wormbase-gff3/final"; then
+  echo "no GFF3 source in project.xml, skipped"
+else
+  gff="$datadir/wormbase-gff3/raw/$spe.$prj.$wbrel.gff"
+  if [ ! -s "$gff" ]; then
+    echo 'transferring' "$spe.$prj.$wbrel.gff"
+    fetch "$base/species/$spe/$prj/$spe.$prj.$wbrel.annotations.gff3.gz" "$gff" gz || die "GFF3"
   else
-    echo "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.fa.gz 'found, not transferring'
+    echo "$gff found"
   fi
-  echo 'Pre-processing Transcript FASTA file'
-    sed  's/>/>Transcript:/g' "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.fa > "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.prepped.fa
-    sed 's/gene=.*//g' "$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.prepped.fa > ../final/"$spe"."${species2["$spe"]}"."$wbrel".mRNA_transcripts.prepped.fa
-  echo
-
-
-  echo 'Getting CDS FASTA'
-  mkdir -vp "$datadir""/fasta/""$spe""/cds/raw"
-  mkdir -vp "$datadir""/fasta/""$spe""/cds/final"
-  cd "$datadir""/fasta/""$spe""/cds/raw" || exit
-  if [ ! -f "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.fa ]; then
-    echo "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.fa 'not found'
-    echo 'transferring' "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.fa
-    wget -q -O "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.fa.gz "https://downloads.wormbase.org/releases/""$wbrel""/species/""$spe""/""${species2["$spe"]}""/""$spe"".""${species2["$spe"]}"".""$wbrel"".CDS_transcripts.fa.gz"
-    gunzip -v "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.fa.gz
-  else
-    echo "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.fa.gz 'found, not transferring'
-  fi
-  echo 'Pre-processing CDS FASTA file'
-    sed 's/>/>CDS:/g' "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.fa > "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.prepped.fa
-    sed 's/gene=.*//g' "$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.prepped.fa > ../final/"$spe"."${species2["$spe"]}"."$wbrel".CDS_transcripts.prepped.fa
-  echo
-
-  #################### get gff annotations ####################
-  echo 'Getting gff data'
-  mkdir -vp "$datadir"'/wormbase-gff3/raw'
-  mkdir -vp "$datadir"'/wormbase-gff3/final'
-  cd "$datadir"'/wormbase-gff3' || exit
-  if [ ! -f raw/"$spe"."${species2["$spe"]}"."$wbrel".gff ]; then
-    echo 'transferring' "$spe"."${species2["$spe"]}"."$wbrel".gff
-    wget -q -O raw/"$spe"."${species2["$spe"]}"."$wbrel".gff.gz  "https://downloads.wormbase.org/releases/""$wbrel""/species/""$spe""/""${species2["$spe"]}""/""$spe"".""${species2["$spe"]}"".""$wbrel"".annotations.gff3.gz"
-    gunzip -v raw/"$spe"."${species2["$spe"]}"."$wbrel".gff.gz
-  else
-    echo  raw/"$spe"."${species2["$spe"]}"."$wbrel".gff 'found'
-  fi
-  if [ ! -f final/"$spe"."${species2["$spe"]}"."$wbrel".prepped.gff ]; then
+  if [ -z "$(ls -A "$datadir/wormbase-gff3/final" 2>/dev/null)" ]; then
     echo 'Starting GFF3 pre-processing'
-    bash "$intermine"/support/scripts/gff3/scrape_gff3.sh "$datadir"/wormbase-gff3/raw/"$spe"."${species2["$spe"]}"."$wbrel".gff "$datadir"/wormbase-gff3/final/"$spe"."${species2["$spe"]}"."$wbrel".gff
-
-    cd "$datadir""/wormbase-gff3/final" || exit
-    python $testlab"/gff3/exon_processing.py" "$spe"."${species2["$spe"]}"."$wbrel".gff
-    rm "$spe"."${species2["$spe"]}"."$wbrel".gff
-
+    bash "$testlab/gff3/scrape_gff3.sh" "$gff" "$datadir/wormbase-gff3/final/$spe.$prj.$wbrel.gff" || die "scrape_gff3"
+    (cd "$datadir/wormbase-gff3/final" && python3 "$testlab/gff3/exon_processing.py" "$spe.$prj.$wbrel.gff" && rm "$spe.$prj.$wbrel.gff") || die "exon_processing"
     echo 'Done #########################'
   fi
-  echo
-done
+fi
+echo
 
 
 #################### gene ontology ####################
-mkdir -vp "$datadir""/go/"
-if [ ! -f "$datadir"/go/gene_ontology.1_2.obo ];then
+if [ ! -s "$datadir/go/gene_ontology.1_2.obo" ];then
   echo 'Transferring gene ontology file'
-  wget -q -O "$datadir"/go/gene_ontology.1_2.obo "https://downloads.wormbase.org/releases/""$wbrel""/ONTOLOGY/gene_ontology.""$wbrel"".obo"
+  fetch "$base/ONTOLOGY/gene_ontology.$wbrel.obo" "$datadir/go/gene_ontology.1_2.obo" || die "gene ontology"
 else
   echo 'gene ontolgy file found'
 fi
 echo
 
 #################### anatomy ontology #################
-mkdir -vp "$datadir""/ontology/"
-if [ ! -f "$datadir"/ontology/anatomy_ontology.obo ];then
+if [ ! -s "$datadir/ontology/anatomy_ontology.obo" ];then
   echo 'Transferring anatomy ontology file'
-  wget -q -O "$datadir"/ontology/anatomy_ontology.obo "https://downloads.wormbase.org/releases/""$wbrel""/ONTOLOGY/anatomy_ontology.""$wbrel"".obo"
-  sed -i '/subset:/d' "$datadir"/ontology/anatomy_ontology.obo
+  fetch "$base/ONTOLOGY/anatomy_ontology.$wbrel.obo" "$datadir/ontology/anatomy_ontology.obo" || die "anatomy ontology"
+  sed -i '/subset:/d' "$datadir/ontology/anatomy_ontology.obo"
 else
   echo 'anatomy ontolgy file found'
 fi
 echo
 
 #################### disease ontology #################
-mkdir -vp "$datadir""/ontology/"
-if [ ! -f "$datadir"/ontology/disease_ontology.obo ];then
-  echo 'Transferring anatomy ontology file'
-  wget -q -O "$datadir"/ontology/disease_ontology.obo "https://downloads.wormbase.org/releases/""$wbrel""/ONTOLOGY/disease_ontology.""$wbrel"".obo"
+if [ ! -s "$datadir/ontology/disease_ontology.obo" ];then
+  echo 'Transferring disease ontology file'
+  fetch "$base/ONTOLOGY/disease_ontology.$wbrel.obo" "$datadir/ontology/disease_ontology.obo" || die "disease ontology"
 else
   echo 'disease ontolgy file found'
 fi
 echo
 
+#################### sequence ontology #################
+# project.xml loads the SOTerm items from so.obo (source "so"). The package decision used the Alliance so.obo
+# (data-version 2026-08-07, 2,409 terms: all 1,822 AceDB SO ids and all 60 Gene.biotype ids); put that file here
+# beforehand, or the current release of the Sequence Ontology is downloaded.
+if [ ! -s "$datadir/ontology/so.obo" ];then
+  echo 'Transferring sequence ontology file'
+  fetch "https://raw.githubusercontent.com/The-Sequence-Ontology/SO-Ontologies/master/Ontology_Files/so.obo" "$datadir/ontology/so.obo" || die "so.obo"
+else
+  echo 'sequence ontology file found'
+fi
+echo
+
 #################### phenotype ontology ################
-mkdir -vp "$datadir""/ontology/"
-if [ ! -f "$datadir"/ontology/phenotype_ontology.obo ];then
-  echo 'Transferring anatomy ontology file'
-  wget -q -O "$datadir"/ontology/phenotype_ontology.obo "https://downloads.wormbase.org/releases/""$wbrel""/ONTOLOGY/phenotype_ontology.""$wbrel"".obo"
+if [ ! -s "$datadir/ontology/phenotype_ontology.obo" ];then
+  echo 'Transferring phenotype ontology file'
+  fetch "$base/ONTOLOGY/phenotype_ontology.$wbrel.obo" "$datadir/ontology/phenotype_ontology.obo" || die "phenotype ontology"
 else
   echo 'phenotype ontolgy file found'
 fi
@@ -217,413 +277,145 @@ echo
 
 
 #################### gene association #################
-mkdir -vp "$datadir"'/go-annotation/raw/'
-mkdir -vp "$datadir"'/go-annotation/final'
-
-if [ ! -f "$datadir"'/go-annotation/final/gene_association_sorted_filtered.wb' ];then
+mkdir -vp "$datadir/go-annotation/raw" "$datadir/go-annotation/final"
+if [ ! -s "$datadir/go-annotation/final/gene_association_sorted_filtered.wb" ];then
   echo 'Transferring gene association file'
-  wget -q -O "$datadir"'/go-annotation/raw/gene_association'."$wbrel".wb "https://downloads.wormbase.org/releases/""$wbrel""/ONTOLOGY/gene_association.""$wbrel"".wb"
+  fetch "$base/ONTOLOGY/gene_association.$wbrel.wb" "$datadir/go-annotation/raw/gene_association.$wbrel.wb" || die "gene association"
   echo 'Sorting'
-  sort -k 2,2 "$datadir"'/go-annotation/raw/gene_association'."$wbrel".wb > "$datadir"'/go-annotation/raw/gene_association_sorted.wb'
+  sort -k 2,2 "$datadir/go-annotation/raw/gene_association.$wbrel.wb" > "$datadir/go-annotation/raw/gene_association_sorted.wb" || die "sort"
   echo 'Filtering'
-  bash $testlab'/go-annotation/filter_out_uniprot.sh' "$datadir"'/go-annotation/raw/gene_association_sorted.wb' "$datadir"'/go-annotation/final/gene_association_sorted_filtered.wb'
+  bash "$testlab/go-annotation/filter_out_uniprot.sh" "$datadir/go-annotation/raw/gene_association_sorted.wb" "$datadir/go-annotation/final/gene_association_sorted_filtered.wb" || die "filter_out_uniprot"
 else
   echo 'gene association file found'
 fi
 echo
 
 ################### AceDB processing #################
+# From WS298 the classes below are prepared by split_deploy/*.sh (gene.sh first, then paper, laboratory,
+# interaction, strain, transgene, construct, disease_model_annotation, operon, gene_class, expression_pattern,
+# expression_cluster, transcript, variation, cds, protein, rearrangement, antibody, person, homology_group, feature). Those scripts use wb-acedb/prep_acedb_text.pl (inline
+# markup and entities stay inside the text values) and remove references to genes the Gene source does not load
+# (wb-acedb/prep_gene_ids.py, filter_gene_refs.py). The blocks below prepare the other classes.
 ######################################################
 
-#################### anatomy term ####################
-echo 'anatomy_term'
-mkdir -vp "$datadir"/wormbase-acedb/anatomy_term/XML
-mkdir -vp "$datadir"/wormbase-acedb/anatomy_term/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/anatomy_term/XML/Anatomy_term_prepped.xml' ];then
-  cp -v "$sourcedir"/Anatomy_term.xml "$acexmldir"/anatomy_term/Anatomy_term.xml
-  cp -v $intermine'/support/properties_xpath/anatomy_term_mapping.properties' "$datadir"'/wormbase-acedb/anatomy_term/mapping/'
-  perl $testlab'/wb-acedb/prep_anatomy_term.pl' "$datadir"'/wormbase-acedb/anatomy_term/Anatomy_term.xml' "$datadir"'/wormbase-acedb/anatomy_term/XML/Anatomy_term_prepped.xml'
-else
-  echo 'Anatomy_term file processed'
-fi
-echo
+# stream_dump <Class> : the dump on stdout; chain_stream <perl script>... : the scripts as one pipe (stdin to stdout)
+stream_dump() {
+  if [ -s "$sourcedir/$1.xml.gz" ]; then gzip -dc "$sourcedir/$1.xml.gz"
+  elif [ -s "$sourcedir/$1.xml" ]; then cat "$sourcedir/$1.xml"
+  else echo "ERROR: dump $sourcedir/$1.xml(.gz) missing or empty" >&2; return 1; fi
+}
+chain_stream() {
+  local s="$1"; shift
+  if [ "$#" -eq 0 ]; then perl "$testlab/wb-acedb/$s" /dev/stdin /dev/stdout
+  else perl "$testlab/wb-acedb/$s" /dev/stdin /dev/stdout | chain_stream "$@"; fi
+}
 
+# prep_chain <name> <Class> <dir> <mapping> <prepped file> <perl script>... : dump, mapping, perl prep chain.
+# Every perl script but the last writes <dir>/<Class>.step<N>.xml; the last writes <dir>/<prepped file>.part,
+# moved to <dir>/XML/<prepped file> when it is not empty.
+prep_chain() {
+  local name="$1" class="$2" dir="$3" mapping="$4" out="$5"; shift 5
+  local in="$acexmldir/$dir/$class.xml" step=0 target script
+  echo "$name"
+  mkdir -vp "$acexmldir/$dir/XML"
+  put_mapping "$dir" "$mapping"
+  if [ -s "$acexmldir/$dir/XML/$out" ] || [ -s "$acexmldir/$dir/XML/$out.gz" ]; then echo "$name file processed"; echo; return 0; fi
+  if [ "${STREAM_PREP:-0}" = 1 ]; then
+    local dst="$acexmldir/$dir/XML/$out.gz"
+    ( stream_dump "$class" | chain_stream "$@" | gzip -c > "$dst.part" ) || die "$name prep chain"
+    [ -s "$dst.part" ] && [ "$(gzip -dc "$dst.part" | head -c 100 | wc -c)" -gt 0 ] || die "$name prep wrote an empty file"
+    mv "$dst.part" "$dst"
+    echo; return 0
+  fi
+  dump_to "$class" "$in" || die "dump $class"
+  for script in "$@"; do
+    step=$((step + 1))
+    if [ "$step" -eq "$#" ]; then target="$acexmldir/$dir/$out.part"; else target="$acexmldir/$dir/$class.step$step.xml"; fi
+    perl "$testlab/wb-acedb/$script" "$in" "$target" || die "$script"
+    in="$target"
+  done
+  [ -s "$in" ] || die "$name prep wrote an empty file"
+  mv "$in" "$acexmldir/$dir/XML/$out"
+  # the unpacked dump and the intermediate files are large; KEEP_RAW=1 keeps them
+  if [ "${KEEP_RAW:-0}" != 1 ]; then rm -f "$acexmldir/$dir/$class.xml" "$acexmldir/$dir/$class".step*.xml; fi
+  echo
+}
 
-#################### cds #############################
-echo 'cds'
-mkdir -vp "$datadir"/wormbase-acedb/cds/XML
-mkdir -vp "$datadir"/wormbase-acedb/cds/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/cds/XML/prepped_CDS.xml' ];then
-  cp -v "$sourcedir"/CDS.xml "$acexmldir"/cds/CDS.xml
-  cp -v $intermine'/support/properties_xpath/cds_mapping.properties' "$datadir"'/wormbase-acedb/cds/mapping/'
-  perl $testlab'/wb-acedb/purify_xace.pl' "$datadir"'/wormbase-acedb/cds/CDS.xml' "$datadir"'/wormbase-acedb/cds/purified_CDS.xml'
-  perl $testlab'/wb-acedb/prep_wb-acedb-cds.pl' "$datadir"'/wormbase-acedb/cds/purified_CDS.xml' "$datadir"'/wormbase-acedb/cds/XML/prepped_CDS.xml'
-else
-  echo 'CDS file processed'
-fi
-echo
-
-
-#################### expression cluster ##############
-echo 'expression cluster'
-mkdir -vp "$datadir"/wormbase-acedb/expr_cluster/XML
-mkdir -vp "$datadir"/wormbase-acedb/expr_cluster/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/expr_cluster/XML/purified_expression_cluster.xml' ];then
-  cp -v "$sourcedir"/Expression_cluster.xml "$acexmldir"/expr_cluster/Expression_cluster.xml
-  cp -v $intermine'/support/properties_xpath/expr_cluster_mapping.properties' "$datadir"'/wormbase-acedb/expr_cluster/mapping/'
-  perl $testlab'/wb-acedb/purify_xace.pl' "$datadir"'/wormbase-acedb/expr_cluster/Expression_cluster.xml' "$datadir"'/wormbase-acedb/expr_cluster/XML/purified_expression_cluster.xml'
-else
-  echo 'Expression_cluster file processed'
-fi
-echo
-
-
-#################### expression pattern #############
-echo 'expression pattern'
-mkdir -vp "$datadir"/wormbase-acedb/expr_pattern/XML
-mkdir -vp "$datadir"/wormbase-acedb/expr_pattern/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/expr_pattern/XML/Expr_pattern_prepped.xml' ];then
-  cp -v "$sourcedir"/Expr_pattern.xml "$acexmldir"/expr_pattern/Expr_pattern.xml
-  cp -v $intermine'/support/properties_xpath/expr_pattern_mapping.properties' "$datadir"'/wormbase-acedb/expr_pattern/mapping/'
-  perl $testlab'/wb-acedb/prep_expr_pattern.pl' "$datadir"'/wormbase-acedb/expr_pattern/Expr_pattern.xml' "$datadir"'/wormbase-acedb/expr_pattern/XML/Expr_pattern_prepped.xml'
-else
-  echo 'Expr_pattern file processed'
-fi
-echo
-
-
-#################### gene ###########################
-echo 'gene'
-mkdir -vp "$datadir"/wormbase-acedb/gene/XML
-mkdir -vp "$datadir"/wormbase-acedb/gene/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/gene/XML/prepped_gene.xml' ];then
-  cp -v "$sourcedir"/Gene.xml "$acexmldir"/gene/Gene.xml
-  cp -v $intermine'/support/properties_xpath/gene_mapping.properties' "$datadir"'/wormbase-acedb/gene/mapping/'
-  perl $testlab'/wb-acedb/purify_xace.pl' "$datadir"'/wormbase-acedb/gene/Gene.xml' "$datadir"'/wormbase-acedb/gene/purified_gene.xml'
-  perl $testlab'/wb-acedb/prep_wb-acedb-gene.pl' "$datadir"'/wormbase-acedb/gene/purified_gene.xml' "$datadir"'/wormbase-acedb/gene/XML/prepped_gene.xml'
-  rm "$datadir"/wormbase-acedb/gene/purified_gene.xml
-else
-  echo 'Gene file processed'
-fi
-echo
-
-
-#################### life stage #####################
-echo 'life stage'
-mkdir -vp "$datadir"/wormbase-acedb/life_stage/XML
-mkdir -vp "$datadir"/wormbase-acedb/life_stage/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/life_stage/XML/purified_life_stage.xml' ];then
-  cp "$sourcedir"/Life_stage.xml "$acexmldir"/life_stage/Life_stage.xml
-  cp $intermine'/support/properties_xpath/life_stage_mapping.properties' "$datadir"'/wormbase-acedb/life_stage/mapping/'
-  perl $testlab'/wb-acedb/purify_xace.pl' "$datadir"'/wormbase-acedb/life_stage/Life_stage.xml' "$datadir"'/wormbase-acedb/life_stage/XML/purified_life_stage.xml'
-else
-  echo 'Life_stage file processed'
-fi
-echo
-
-
-#################### phenotype #####################
-echo 'phenotype'
-mkdir -vp "$datadir"/wormbase-acedb/phenotype/XML
-mkdir -vp "$datadir"/wormbase-acedb/phenotype/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/phenotype/XML/purified_phenotype.xml' ];then
-  cp -v "$sourcedir"/Phenotype.xml "$acexmldir"/phenotype/Phenotype.xml
-  cp -v $intermine'/support/properties_xpath/phenotype_mapping.properties' "$datadir"'/wormbase-acedb/phenotype/mapping'
-  perl $testlab'/wb-acedb/purify_xace.pl' "$datadir"'/wormbase-acedb/phenotype/Phenotype.xml' "$datadir"'/wormbase-acedb/phenotype/XML/purified_phenotype.xml'
-else
-  echo 'Phenotype file processed'
-fi
-echo
-
-
-################### protein #######################
-echo 'protein'
-mkdir -vp "$datadir"/wormbase-acedb/protein/XML
-mkdir -vp "$datadir"/wormbase-acedb/protein/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/protein/XML/purged_prepped_protein.xml' ];then
-  cp -v "$sourcedir"/Protein.xml "$acexmldir"/protein/Protein.xml
-  cp -v $intermine'/support/properties_xpath/protein_mapping.properties' "$datadir"'/wormbase-acedb/protein/mapping'
-  perl $testlab'/wb-acedb/prep_wb-acedb-protein.pl' "$datadir"'/wormbase-acedb/protein/Protein.xml' "$datadir"'/wormbase-acedb/protein/prepped_protein.xml'
-  perl $testlab'/wb-acedb/purge_protein.pl' "$datadir"'/wormbase-acedb/protein/prepped_protein.xml' "$datadir"/'wormbase-acedb/protein/XML/purged_prepped_protein.xml' $testlab'/wb-acedb/species_whitelist.txt' "$datadir"'/wormbase-acedb/protein/rejected_by_purge.xml'
-  rm "$datadir"/wormbase-acedb/protein/prepped_protein.xml
-else
-  echo 'Protein file processed'
-fi
-echo
-
+prep_chain 'anatomy_term' Anatomy_term anatomy_term anatomy_term_mapping.properties Anatomy_term_prepped.xml prep_anatomy_term.pl
+prep_chain 'life stage' Life_stage life_stage life_stage_mapping.properties purified_life_stage.xml purify_xace.pl
+prep_chain 'phenotype' Phenotype phenotype phenotype_mapping.properties purified_phenotype.xml purify_xace.pl
+# RNAi is prepared by split_deploy/rnai.sh (it needs gene/gene_ids.txt to drop references to genes that are not loaded)
+prep_chain 'molecule' Molecule molecule molecule_mapping.properties prepped_molecule.xml prep_molecule.pl
+prep_chain 'SO term' SO_term so_term so_term_mapping.properties prepped_so_term.xml prepped_so_term.pl
+prep_chain 'WBProcess' WBProcess wbprocess wbprocess_mapping.properties prepped_wbprocess.xml prepped_wbprocess.pl
 
 #################### species #####################
+# project.xml reads species/XML. The curated support/XML/Species.xml (organisms with their taxon ids) is the source;
+# the AceDB Species dump is not loaded.
 echo 'species'
-mkdir -vp "$datadir"/wormbase-acedb/species/XML
-mkdir -vp "$datadir"/wormbase-acedb/species/mapping
-cp -v "$sourcedir"/Species.xml "$acexmldir"/species/Species.xml
-# cp -v $intermine'/support/species_mapping.properties' $datadir'/wormbase-acedb/species/mapping'
-mkdir -p "$datadir"/entrez-organism/build/
-echo
-
-
-#################### transcript ##################
-echo 'transcript'
-mkdir -vp "$datadir"/wormbase-acedb/transcript/XML
-mkdir -vp "$datadir"/wormbase-acedb/transcript/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/transcript/XML/Transcript.xml' ];then
-  cp -v "$sourcedir"/Transcript.xml "$acexmldir"/transcript/Transcript.xml
-  cp -v $intermine'/support/properties_xpath/transcript_mapping.properties' "$datadir"'/wormbase-acedb/transcript/mapping'
-  perl $testlab'/wb-acedb/purify_xace.pl' "$datadir"'/wormbase-acedb/transcript/Transcript.xml' "$datadir"'/wormbase-acedb/transcript/purified_transcript.xml'
-  perl $testlab'/wb-acedb/prep_wb-acedb-transcript.pl' "$datadir"'/wormbase-acedb/transcript/purified_transcript.xml' "$datadir"'/wormbase-acedb/transcript/XML/Transcript.xml'
-else
-  echo 'Transcript file processed'
-fi
-echo
-
-
-#################### RNAi #######################
-echo 'RNAi'
-mkdir -vp "$datadir"/wormbase-acedb/RNAi/XML
-mkdir -vp "$datadir"/wormbase-acedb/RNAi/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/RNAi/XML/prepped_clean_RNAi.xml' ];then
-  cp -v "$sourcedir"/RNAi.xml "$acexmldir"/RNAi/RNAi.xml
-  cp -v $intermine'/support/properties_xpath/RNAi_mapping.properties' "$datadir"'/wormbase-acedb/RNAi/mapping'
-  perl $testlab'/wb-acedb/prep_RNAi.pl' "$datadir"'/wormbase-acedb/RNAi/RNAi.xml' "$datadir"'/wormbase-acedb/RNAi/prepped_RNAi.xml'
-  perl $testlab'/wb-acedb/prep_wb-acedb-RNAi.pl' "$datadir"'/wormbase-acedb/RNAi/prepped_RNAi.xml' "$datadir"'/wormbase-acedb/RNAi/XML/prepped_clean_RNAi.xml'
-else
-  echo 'RNAi file processed'
-fi
-echo
-
-
-#################### variation ##################
-echo 'variation'
-mkdir -vp "$datadir"/wormbase-acedb/variation/XML
-mkdir -vp "$datadir"/wormbase-acedb/variation/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/variation/XML/prepped_variation.xml' ];then
-  cp -v "$sourcedir"/Variation.xml "$acexmldir"/variation/Variation.xml
-  cp -v $intermine'/support/properties_xpath/variation_mapping.properties' "$datadir"'/wormbase-acedb/variation/mapping'
-  perl $testlab'/wb-acedb/purify_variation.pl' "$datadir"'/wormbase-acedb/variation/Variation.xml' "$datadir"'/wormbase-acedb/variation/XML/prepped_variation.xml'
-  # sh $testlab'/wb-acedb/fix_elements_variation.sh' $acexmldir
-else
-  echo 'Variation file processed'
-fi
-echo
-
-#################### gene_class #################
-echo 'gene_class'
-mkdir -vp "$datadir"/wormbase-acedb/gene_class/XML
-mkdir -vp "$datadir"/wormbase-acedb/gene_class/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/gene_class/XML/prepped_gene_class.xml' ];then
-  cp -v "$sourcedir"/Gene_class.xml "$acexmldir"/gene_class/Gene_class.xml
-  cp -v $intermine'/support/properties_xpath/gene_class_mapping.properties' "$datadir"'/wormbase-acedb/gene_class/mapping'
-  perl $testlab'/wb-acedb/prep_gene_class.pl' "$datadir"'/wormbase-acedb/gene_class/Gene_class.xml' "$datadir"'/wormbase-acedb/gene_class/XML/prepped_gene_class.xml'
-else
-  echo 'Gene_class file processed'
-fi
-echo
-
-#################### strain  ##################
-echo 'strain'
-mkdir -vp "$datadir"/wormbase-acedb/strain/XML
-mkdir -vp "$datadir"/wormbase-acedb/strain/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/strain/XML/prepped_strain.xml' ];then
-  cp -v "$sourcedir"/Strain.xml "$acexmldir"/strain/Strain.xml
-  cp -v $intermine'/support/properties_xpath/strain_mapping.properties' "$datadir"'/wormbase-acedb/strain/mapping'
-  perl $testlab'/wb-acedb/prep_strain.pl' "$datadir"'/wormbase-acedb/strain/Strain.xml' "$datadir"'/wormbase-acedb/strain/XML/prepped_strain.xml'
-else
-  echo 'Strain file processed'
-fi
-echo
-
-
-#################### molecule  ###############
-echo 'molecule'
-mkdir -vp "$datadir"/wormbase-acedb/molecule/XML
-mkdir -vp "$datadir"/wormbase-acedb/molecule/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/molecule/XML/prepped_molecule.xml' ];then
-  cp -v "$sourcedir"/Molecule.xml "$acexmldir"/molecule/Molecule.xml
-  cp -v $intermine'/support/properties_xpath/molecule_mapping.properties' "$datadir"'/wormbase-acedb/molecule/mapping'
-  perl $testlab'/wb-acedb/prep_molecule.pl' "$datadir"'/wormbase-acedb/molecule/Molecule.xml' "$datadir"'/wormbase-acedb/molecule/XML/prepped_molecule.xml'
-else
-  echo 'Molecule file processed'
-fi
-echo
-
-
-#################### interaction #############
-echo 'interaction'
-mkdir -vp "$datadir"/wormbase-acedb/interaction/XML
-mkdir -vp "$datadir"/wormbase-acedb/interaction/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/interaction/XML/prepped_interaction.xml' ];then
-  cp -v "$sourcedir"/Interaction.xml "$acexmldir"/interaction/Interaction.xml
-  cp -v $intermine'/support/properties_xpath/interaction_mapping.properties' "$datadir"'/wormbase-acedb/interaction/mapping'
-  perl $testlab'/wb-acedb/prep_interaction.pl' "$datadir"'/wormbase-acedb/interaction/Interaction.xml' "$datadir"'/wormbase-acedb/interaction/XML/prepped_interaction.xml'
-else
-  echo 'Interaction file processed'
-fi
-echo
-
-#################### transgene #############
-echo 'transgene'
-mkdir -vp "$datadir"/wormbase-acedb/transgene/XML
-mkdir -vp "$datadir"/wormbase-acedb/transgene/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/transgene/XML/prepped_transgene.xml' ];then
-  cp -v "$sourcedir"/Transgene.xml "$acexmldir"/transgene/Transgene.xml
-  cp -v $intermine'/support/properties_xpath/transgene_mapping.properties' "$datadir"'/wormbase-acedb/transgene/mapping'
-  perl $testlab'/wb-acedb/prep_transgene.pl' "$datadir"'/wormbase-acedb/transgene/Transgene.xml' "$datadir"'/wormbase-acedb/transgene/XML/prepped_transgene.xml'
-else
-  echo 'Transgene file processed'
-fi
-echo
-
-#################### construct #############
-echo 'construct'
-mkdir -vp "$datadir"/wormbase-acedb/construct/XML
-mkdir -vp "$datadir"/wormbase-acedb/construct/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/construct/XML/prepped_construct.xml' ];then
-  cp -v "$sourcedir"/Construct.xml "$acexmldir"/construct/Construct.xml
-  cp -v $intermine'/support/properties_xpath/construct_mapping.properties' "$datadir"'/wormbase-acedb/construct/mapping'
-  perl $testlab'/wb-acedb/prepped_construct.pl' "$datadir"'/wormbase-acedb/construct/Construct.xml' "$datadir"'/wormbase-acedb/construct/XML/prepped_construct.xml'
-else
-  echo 'Construct file processed'
-fi
-echo
-
-
-################## disease model ###########
-echo 'disease model annotation'
-mkdir -vp "$datadir"/wormbase-acedb/disease_model_annotation/XML
-mkdir -vp "$datadir"/wormbase-acedb/disease_model_annotation/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/disease_model_annotation/XML/prepped_disease_model_annotation.xml' ];then
-  cp -v "$sourcedir"/Disease_model_annotation.xml "$acexmldir"/disease_model_annotation/Disease_model_annotation.xml
-  cp -v $intermine'/support/properties_xpath/disease_model_annotation_mapping.properties' "$datadir"'/wormbase-acedb/disease_model_annotation/mapping'
-  perl $testlab'/wb-acedb/prepped_disease_model_annotation.pl' "$datadir"'/wormbase-acedb/disease_model_annotation/Disease_model_annotation.xml' "$datadir"'/wormbase-acedb/disease_model_annotation/XML/prepped_disease_model_annotation.xml'
-else
-  echo 'Disease model annotation file processed'
-fi
-echo
-
-#################### so term #############
-echo 'SO term'
-mkdir -vp "$datadir"/wormbase-acedb/so_term/XML
-mkdir -vp "$datadir"/wormbase-acedb/so_term/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/so_term/XML/prepped_so_term.xml' ];then
-  cp -v "$sourcedir"/SO_term.xml "$acexmldir"/so_term/SO_term.xml
-  cp -v $intermine'/support/properties_xpath/so_term_mapping.properties' "$datadir"'/wormbase-acedb/so_term/mapping'
-  perl $testlab'/wb-acedb/prepped_so_term.pl' "$datadir"'/wormbase-acedb/so_term/SO_term.xml' "$datadir"'/wormbase-acedb/so_term/XML/prepped_so_term.xml'
-else
-  echo 'SO term file processed'
-fi
-echo
-
-
-#################### WBProcess #############
-echo 'WBProcess'
-mkdir -vp "$datadir"/wormbase-acedb/wbprocess/XML
-mkdir -vp "$datadir"/wormbase-acedb/wbprocess/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/wbprocess/XML/prepped_wbprocess.xml' ];then
-  cp -v "$sourcedir"/WBProcess.xml "$acexmldir"/wbprocess/WBProcess.xml
-  cp -v $intermine'/support/properties_xpath/wbprocess_mapping.properties' "$datadir"'/wormbase-acedb/wbprocess/mapping'
-  perl $testlab'/wb-acedb/prepped_wbprocess.pl' "$datadir"'/wormbase-acedb/wbprocess/WBProcess.xml' "$datadir"'/wormbase-acedb/wbprocess/XML/prepped_wbprocess.xml'
-else
-  echo 'WBProcess file processed'
-fi
-echo
-
-
-#################### Operon ###############
-echo 'Operon'
-mkdir -vp "$datadir"/wormbase-acedb/operon/XML
-mkdir -vp "$datadir"/wormbase-acedb/operon/mapping
-if [ ! -f "$datadir"'/wormbase-acedb/wbprocess/XML/prepped_operon.xml' ];then
-  cp -v "$sourcedir"/Operon.xml "$acexmldir"/operon/Operon.xml
-  cp -v $intermine'/support/properties_xpath/operon_mapping.properties' "$datadir"'/wormbase-acedb/operon/mapping'
-  perl $testlab'/wb-acedb/prepped_operon.pl' "$datadir"'/wormbase-acedb/operon/Operon.xml' "$datadir"'/wormbase-acedb/operon/XML/prepped_operon.xml'
-else
-  echo 'Operon file processed'
-fi
-echo
-
-
-
-# ################### panther ######################
-echo 'panther'
-mkdir -p "$datadir"'/panther'
-if [ ! -f "$datadir"'/panther/RefGenomeOrthologsFixed' ];then
-  wget -O "$datadir"'/panther/RefGenomeOrthologs.tar.gz' ftp://ftp.pantherdb.org/ortholog/current_release/RefGenomeOrthologs.tar.gz
-  tar xzvf "$datadir"'/panther/RefGenomeOrthologs.tar.gz' -C "$datadir"'/panther'
-  cd "$datadir"'/panther' || exit
-  echo 'Processing Panther file'
-  grep -vwFf "$testlab"/deploy/panther/lines_to_remove.txt -v RefGenomeOrthologs > RefGenomeOrthologsFixed
-  mv RefGenomeOrthologs.tar.gz "$datadir"
-  rm -v
-else
-  echo 'Panther already deployed'
-fi
+mkdir -vp "$acexmldir/species/XML"
+put_mapping species species_mapping.properties
+cp -v "$intermine/support/XML/Species.xml" "$acexmldir/species/XML/Species.xml" || die "support/XML/Species.xml"
+mkdir -p "$datadir/entrez-organism/build/"
 echo
 
 ################### id resolver ##################
 echo 'ncbi'
-if [ ! -f "$datadir"'/ncbi/gene_info' ];then
-  mkdir -p "$datadir"'/ncbi'
-  wget  -q -O "$datadir"'/ncbi/gene_info.gz' "ftp://ftp.ncbi.nih.gov/gene/DATA/gene_info.gz"
-  gunzip -v "$datadir"'/ncbi/gene_info.gz'
+if [ ! -s "$datadir/ncbi/gene_info" ];then
+  fetch "ftp://ftp.ncbi.nih.gov/gene/DATA/gene_info.gz" "$datadir/ncbi/gene_info" gz || die "NCBI gene_info"
 else
   echo 'NCBI gene_info already deployed'
 fi
 echo
 
 echo 'wormid'
-mkdir -p "$datadir"'/worm'
-cp -v "$testlab"'/deploy/panther/wormid' "$datadir"'/worm'
+mkdir -p "$datadir/worm"
+cp -v "$testlab/deploy/panther/wormid" "$datadir/worm" || die "wormid"
 echo
 
 echo 'idresolver'
-mkdir -p "$datadir"'/idresolver'
-ln -s "$datadir"'/ncbi/gene_info' "$datadir"'/idresolver/entrez'
-ln -s "$datadir"'/worm/wormid' "$datadir"'/idresolver/wormid'
+mkdir -p "$datadir/idresolver"
+ln -sfn "$datadir/ncbi/gene_info" "$datadir/idresolver/entrez"
+ln -sfn "$datadir/worm/wormid" "$datadir/idresolver/wormid"
 echo
 
 echo 'homologene'
-mkdir -p "$datadir"'/homologene'
-wget ftp://ftp.ncbi.nih.gov/pub/HomoloGene/current/homologene.data -O "$datadir"/homologene/homologene.data
+if ! loaded "homologene"; then
+  echo 'no homologene source in project.xml, skipped'
+elif [ ! -s "$datadir/homologene/homologene.data" ];then
+  fetch "ftp://ftp.ncbi.nih.gov/pub/HomoloGene/current/homologene.data" "$datadir/homologene/homologene.data" || die "homologene"
+fi
+echo
 
+################### UniProt, InterPro, protein2ipr ##################
+# uniprot.sh downloads the UniProt XML of the organisms of the uniprot-worm source, InterPro (interpro.xml, interpro2go) and
+# the lines of protein2ipr.dat for the accessions of those UniProt files (the full file is never stored). See uniprot.sh.
+echo 'UniProt and InterPro'
+if ! loaded "uniprot-worm"; then
+  echo 'no uniprot-worm source in project.xml, skipped'
+else
+  DATADIR="$datadir" bash "$testlab/deploy/uniprot.sh" || die "uniprot.sh failed"
+fi
+echo
 
+################### split_deploy ##################
+# pubreact.sh needs gene.sh and the Gene, Paper and Interaction dumps; it downloads Reactome, BioGRID and IntAct and
+# fetches PubMed. gene.sh first (it writes gene/gene_ids.txt, the gene filter of the others, RNAi included); transcript.sh before variation.sh
+# (the Allele source reads transcript/transcript_ids.txt); protein.sh after cds.sh (it reads the prepped CDS) and before
+# homology_group.sh (the protein ids it keeps).
+if [ "${SKIP_SPLIT:-0}" != 1 ]; then
+  export DATADIR="$datadir" SOURCEDIR="$sourcedir" INTERMINE="$intermine"
+  for s in gene paper laboratory transcript cds protein variation strain transgene construct \
+           disease_model_annotation operon gene_class expression_pattern expression_cluster interaction rnai \
+           rearrangement antibody person homology_group feature alliance pubreact
+  do
+    # alliance needs the AllianceMine data dir (ALLIANCE_SRC, see split_deploy/alliance.sh); optional
+    if [ "$s" = alliance ] && [ -z "${ALLIANCE_SRC:-}" ]; then echo "=== split_deploy/alliance.sh skipped (ALLIANCE_SRC not set)"; continue; fi
+    echo "=== split_deploy/$s.sh"
+    bash "$testlab/deploy/split_deploy/$s.sh" "$wbrel" || die "split_deploy/$s.sh failed"
+  done
+fi
 
 echo
 echo 'Success: deployment and pre-processing complete'
 echo
-
-
-
-
-
-# ################### compara #####################
-# echo 'compara - Human'
-# mkdir -p $datadir'/ensembl/compara'
-# # perl $compara'/compara.pl' $compara'/human.xml' > $datadir'/ensemble/compara/6239_9606'
-# python $compara/compara.py $compara'/human.xml' > $datadir'/ensembl/compara/6239_9606'
-
-# echo 'compara - Zebra'
-# mkdir -p $datadir'/ensembl/compara'
-# # perl $compara'/compara.pl' $compara'/zebra.xml' > $datadir'/ensembl/compara/6239_7955'
-# python $compara/compara.py $compara'/zebra.xml' > $datadir'/ensembl/compara/6239_7955'
-
-# echo 'compara - Mouse'
-# mkdir -p $datadir'/ensembl/compara'
-# # perl $compara'/compara.pl' $compara'/mus.xml' > $datadir'/ensembl/compara/6239_10090'
-# python $compara/compara.py $compara'/mus.xml' > $datadir'/ensembl/compara/6239_10090'
-
-# echo 'compara - Drosophila'
-# mkdir -p $datadir'/ensembl/compara'
-# # perl $compara'/compara.pl' $compara'/drosophila.xml' > $datadir'/ensembl/compara/6239_7227'
-# python $compara/compara.py $compara'/drosophila.xml' > $datadir'/ensembl/compara/6239_7227'
-
-# echo 'compara - Rat'
-# mkdir -p $datadir'/ensembl/compara'
-# # perl $compara'/compara.pl' $compara'/rat.xml' > $datadir'/ensembl/compara/6239_10116'
-# python $compara/compara.py $compara'/rat.xml' > $datadir'/ensembl/compara/6239_10116'
-
-
-# echo 'compara - Yeast'
-# mkdir -p $datadir'/ensembl/compara'
-# # perl $compara'/compara.pl' $compara'/yeast.xml' > $datadir'/ensembl/compara/6239_4932'
-# python $compara/compara.py $compara'/yeast.xml' > $datadir'/ensembl/compara/6239_4932'
-
