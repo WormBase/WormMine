@@ -1510,7 +1510,7 @@
 
 <Species>Caenorhabditis quiockensis
    <NCBITaxonomyID>
-     <Int>1729975</Int>
+     <Int>2305861</Int>
    </NCBITaxonomyID>
 </Species>
 
@@ -1529,28 +1529,28 @@
 
 <Species>Caenorhabditis tribulationis
    <NCBITaxonomyID>
-     <Int>1737337</Int>
+     <Int>2306311</Int>
    </NCBITaxonomyID>
 </Species>
 
 
 <Species>Caenorhabditis zanzibari
    <NCBITaxonomyID>
-     <Int>1737333</Int>
+     <Int>2306312</Int>
    </NCBITaxonomyID>
 </Species>
 
 
 <Species>Caenorhabditis waitukubuli
    <NCBITaxonomyID>
-     <Int>1737336</Int>
+     <Int>2305864</Int>
    </NCBITaxonomyID>
 </Species>
 
 
 <Species>Caenorhabditis parvicauda
    <NCBITaxonomyID>
-     <Int>1737332</Int>
+     <Int>2305859</Int>
    </NCBITaxonomyID>
 </Species>
 
@@ -1564,13 +1564,13 @@
 
 <Species>Caenorhabditis uteleia
    <NCBITaxonomyID>
-     <Int>1737334</Int>
+     <Int>2305860</Int>
    </NCBITaxonomyID>
 </Species>
 
 <Species>Caenorhabditis sulstoni
    <NCBITaxonomyID>
-     <Int>1737335</Int>
+     <Int>2305862</Int>
    </NCBITaxonomyID>
 </Species>
 
@@ -1580,3 +1580,531 @@
      <Int>34508</Int>                                                                                                                                                                          │··········
    </NCBITaxonomyID>                                                                                                                                                                             │··········
 </Species> 
+
+<Species>Acinetobacter guillouiae
+  <NCBITaxonomyID>
+    <Int>106649</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Acrobeles sp.
+  <NCBITaxonomyID>
+    <Int>55787</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Acrobeloides ellesmerensis
+  <NCBITaxonomyID>
+    <Int>345480</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Acrobeloides sp.
+  <NCBITaxonomyID>
+    <Int>2725182</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Acrobeloides thornei
+  <NCBITaxonomyID>
+    <Int>96599</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Ancylostoma ceylanicum
+  <NCBITaxonomyID>
+    <Int>53326</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Auanema freiburgense
+  <NCBITaxonomyID>
+    <Int>1963013</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Brucella pecoris
+  <NCBITaxonomyID>
+    <Int>867683</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Bursaphelenchus xylophilus
+  <NCBITaxonomyID>
+    <Int>6326</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis afra
+  <NCBITaxonomyID>
+    <Int>1094335</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis angaria
+  <NCBITaxonomyID>
+    <Int>860376</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis astrocarya
+  <NCBITaxonomyID>
+    <Int>2035511</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis auriculariae
+  <NCBITaxonomyID>
+    <Int>2777116</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis brenneri
+  <NCBITaxonomyID>
+    <Int>135651</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis briggsae
+  <NCBITaxonomyID>
+    <Int>6238</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis castelli
+  <NCBITaxonomyID>
+    <Int>1630362</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis doughertyi
+  <NCBITaxonomyID>
+    <Int>1094321</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis drosophilae
+  <NCBITaxonomyID>
+    <Int>96641</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis elegans
+  <NCBITaxonomyID>
+    <Int>6239</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis guadeloupensis
+  <NCBITaxonomyID>
+    <Int>1094331</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis imperialis
+  <NCBITaxonomyID>
+    <Int>1094324</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis japonica
+  <NCBITaxonomyID>
+    <Int>281687</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis kamaaina
+  <NCBITaxonomyID>
+    <Int>1094325</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis macrosperma
+  <NCBITaxonomyID>
+    <Int>1094328</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis monodelphis
+  <NCBITaxonomyID>
+    <Int>1094320</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis nouraguensis
+  <NCBITaxonomyID>
+    <Int>1094327</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis portoensis
+  <NCBITaxonomyID>
+    <Int>1094334</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis remanei
+  <NCBITaxonomyID>
+    <Int>31234</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis virilis
+  <NCBITaxonomyID>
+    <Int>1094323</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis wallacei
+  <NCBITaxonomyID>
+    <Int>1094326</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Caenorhabditis yunquensis
+  <NCBITaxonomyID>
+    <Int>1094329</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Cephalobus sp.
+  <NCBITaxonomyID>
+    <Int>3118841</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Choriorhabditis dudichi
+  <NCBITaxonomyID>
+    <Int>96657</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Chryseobacterium sp.
+  <NCBITaxonomyID>
+    <Int>1871047</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Comamonas piscis
+  <NCBITaxonomyID>
+    <Int>1562974</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Comamonas sp.
+  <NCBITaxonomyID>
+    <Int>34028</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Cruznema tripartitum
+  <NCBITaxonomyID>
+    <Int>53474</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Dirofilaria immitis
+  <NCBITaxonomyID>
+    <Int>6287</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Enterococcus faecalis
+  <NCBITaxonomyID>
+    <Int>1351</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Escherichia coli
+  <NCBITaxonomyID>
+    <Int>562</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Haemonchus placei
+  <NCBITaxonomyID>
+    <Int>6290</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Halicephalobus mephisto
+  <NCBITaxonomyID>
+    <Int>2559892</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Lelliottia amnigena
+  <NCBITaxonomyID>
+    <Int>61646</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Loa loa
+  <NCBITaxonomyID>
+    <Int>7209</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Mesorhabditis longespiculosa
+  <NCBITaxonomyID>
+    <Int>473162</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Mesorhabditis sp.
+  <NCBITaxonomyID>
+    <Int>53476</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Mesorhabditis spiculigera
+  <NCBITaxonomyID>
+    <Int>96644</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Metarhabditis blumi
+  <NCBITaxonomyID>
+    <Int>2986468</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Microbacterium nematophilum
+  <NCBITaxonomyID>
+    <Int>151262</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Myxococcus xanthus
+  <NCBITaxonomyID>
+    <Int>34</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Narceus americanus
+  <NCBITaxonomyID>
+    <Int>58771</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Necator americanus
+  <NCBITaxonomyID>
+    <Int>51031</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Onchocerca volvulus
+  <NCBITaxonomyID>
+    <Int>6282</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Oscheius carolinensis
+  <NCBITaxonomyID>
+    <Int>592163</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Oscheius dolichuroides
+  <NCBITaxonomyID>
+    <Int>96645</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Oscheius myriophilus
+  <NCBITaxonomyID>
+    <Int>281680</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Oscheius sp.
+  <NCBITaxonomyID>
+    <Int>2737181</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Panagrolaimus rigidus
+  <NCBITaxonomyID>
+    <Int>591433</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Panagrolaimus sp.
+  <NCBITaxonomyID>
+    <Int>2726203</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pantoea sp.
+  <NCBITaxonomyID>
+    <Int>69393</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pellioditis pellio
+  <NCBITaxonomyID>
+    <Int>51036</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pelodera strongyloides
+  <NCBITaxonomyID>
+    <Int>35557</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pelodera teres
+  <NCBITaxonomyID>
+    <Int>96650</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pristionchus exspectatus
+  <NCBITaxonomyID>
+    <Int>1195656</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pristionchus pacificus
+  <NCBITaxonomyID>
+    <Int>54126</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pristionchus sp.
+  <NCBITaxonomyID>
+    <Int>3077109</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pristionchus uniformis
+  <NCBITaxonomyID>
+    <Int>358041</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Propanagrolaimus sp.
+  <NCBITaxonomyID>
+    <Int>3049282</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pseudomonas aeruginosa
+  <NCBITaxonomyID>
+    <Int>287</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pseudomonas berkeleyensis
+  <NCBITaxonomyID>
+    <Int>2726956</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Pseudomonas lurida
+  <NCBITaxonomyID>
+    <Int>244566</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Reiterina typica
+  <NCBITaxonomyID>
+    <Int>3031801</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Rhabditella axei
+  <NCBITaxonomyID>
+    <Int>35559</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Rhabditis brassicae
+  <NCBITaxonomyID>
+    <Int>473155</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Rhomborhabditis regina
+  <NCBITaxonomyID>
+    <Int>2528157</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Salmonella enterica subsp. enterica serovar Typhimurium str. SL1344
+  <NCBITaxonomyID>
+    <Int>216597</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Serratia marcescens
+  <NCBITaxonomyID>
+    <Int>615</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Sphingobacterium sp.
+  <NCBITaxonomyID>
+    <Int>341027</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Sphingomonas molluscorum
+  <NCBITaxonomyID>
+    <Int>418184</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Steinernema hermaphroditum
+  <NCBITaxonomyID>
+    <Int>289476</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Stenotrophomonas maltophilia
+  <NCBITaxonomyID>
+    <Int>40324</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Teladorsagia circumcincta
+  <NCBITaxonomyID>
+    <Int>45464</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Teratorhabditis palmarum
+  <NCBITaxonomyID>
+    <Int>35563</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Tokorhabditis tufae
+  <NCBITaxonomyID>
+    <Int>2854253</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Trichostrongylus colubriformis
+  <NCBITaxonomyID>
+    <Int>6319</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Trichuris suis
+  <NCBITaxonomyID>
+    <Int>68888</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Vibrio cholerae
+  <NCBITaxonomyID>
+    <Int>666</Int>
+  </NCBITaxonomyID>
+</Species>
+
+<Species>Xenorhabdus griffiniae
+  <NCBITaxonomyID>
+    <Int>351672</Int>
+  </NCBITaxonomyID>
+</Species>

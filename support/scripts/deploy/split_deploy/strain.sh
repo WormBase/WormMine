@@ -1,44 +1,19 @@
 #!/bin/bash
+# usage: strain.sh [WSnnn]    (settings: see prep_env.sh)
+# Strain source: text prep (inline markup such as <delta> stays inside the text value), then drop references to
+# genes that the Gene source does not load (7 of 2,132 genes in an eighth of WS298). Run gene.sh first.
+source "$(dirname "$0")/prep_env.sh"
 
-# set -x
-
-# TODO: set release version as a script argument
-# TODO: not process XML files already processed
-
-#set the version to be accessed
-wbrel="WS265"
-echo 'Release version' $wbrel
-
-
-declare -A species=(["c_elegans"]="PRJNA13758")
-echo 'Deploying ' $species
-echo
-sourcedir='/mnt/data2/acedb_dumps/WS265/WS265-test-data'
-#sourcedir='/mnt/data2/acedb_dumps/'$wbrel'' # <---- XML dump location
-
-
-echo 'Source directory is at' $sourcedir
-echo
-intermine='/mnt/data2/wormmine'
-
-datadir=$intermine'/datadir_small'   # for now the datadir is inside the intermine directory
-#datadir=$intermine'/datadir'$wbrel''   # for now the datadir is inside the intermine directory
-acexmldir=$datadir'/wormbase-acedb'
-testlab=$intermine'/wormmine/support/scripts/'
-compara=$intermine'/wormmine/support/compara'
-
-echo 'WormMine datadir is at ' $intermine
-echo 'AceDB directory is at ' $acexmldir
-echo 'Perl scripts are at ' $testlab
-echo
-
-
-#################### strain  ##################
 echo 'strain'
-mkdir -vp $datadir/wormbase-acedb/strain/XML
-mkdir -vp $datadir/wormbase-acedb/strain/mapping
-cp -v $sourcedir/Strain.xml $acexmldir/strain/Strain.xml
-cp -v $intermine'/wormmine/support/properties/strain_mapping.properties' $datadir'/wormbase-acedb/strain/mapping'
-perl $testlab'/wb-acedb/prep_strain.pl' $datadir'/wormbase-acedb/strain/Strain.xml' $datadir'/wormbase-acedb/strain/XML/prepped_strain.xml'
-echo
+prep_dirs strain
+copy_mapping strain strain_mapping.properties
+dump Strain | text_prep \
+  | GENE_FILTER_STATS="$ACEDIR/strain/gene_filter_stats.json" drop_gene_refs | gz > "$ACEDIR/strain/XML/prepped_strain.xml.gz"
 
+# Chunks: the loader keeps every loaded object in its heap until the source ends, and 6.1 million allele references
+# (1.9 million objects) in one JVM ran out of heap three times. strain_chunks.py splits the file by allele references
+# into STRAIN_CHUNKS (default 8) files, one per project.xml source wb-acedb-strain-1 .. -N (src.data.dir
+# <datadir>/wormbase-acedb/strain/chunks/<k>). Keep N equal to the number of sources in project.xml.
+# It first checks that every prepped record is well-formed and that the record count equals the dump's, and stops otherwise.
+python3 -I "$(dirname "$0")/strain_chunks.py" "$ACEDIR/strain" "${STRAIN_CHUNKS:-8}" --expect-records "$(dump Strain | grep -c '^<Strain>')"
+# After the load, run_full_build.sh --fail-on-rejects '^wb-acedb-strain-[0-9]+$' stops on a non-empty per-chunk rejects file.

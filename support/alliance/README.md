@@ -1,0 +1,63 @@
+# Alliance 9.2.0 worm subset
+
+Four sources add data from the Alliance of Genome Resources 9.2.0 release for C. elegans (WB, taxon 6239).
+The converters are in wormmine-bio-sources (`alliance-orthologs`, `alliance-gene-symbols`, `alliance-gene-descriptions`,
+`alliance-disease`); project.xml properties choose the species and the rows.
+
+project.xml property names must be spelled the way InterMine's DynamicAttributeTask expects: `alliance.organisms`,
+`alliance.partners`, `alliance.disease.sources`, `alliance.description.fields` (a name such as `alliance.diseaseSources`
+is silently ignored and the converter runs unfiltered). `support/scripts/check_project_properties.py project.xml
+<bio-sources dir>` checks every property of every local source against the converter setters (the selftest runs it when
+BIO_SOURCES is set), and each converter logs its active filters and throws when a configured filter removes nothing from a
+file of 10,000 rows or more.
+
+| Source | Input (after prepare_alliance_data.py) | What it loads | What is left out and why |
+|---|---|---|---|
+| alliance-orthologs | ORTHOLOGY-ALLIANCE_COMBINED.tsv, rows with a WB gene in either column (both directions) | Homologue, worm to partner and the reverse partner to worm (`alliance.reverse`, default true; as Panther) (DataSet "Alliance orthology", source Alliance) between WB genes and human, mouse, rat, zebrafish, fly, yeast genes, with the method list, the match counts and the best-score flags, one OrthologueEvidence per method; partner genes with organism and symbol | Xenopus pairs (not a WormMine organism) |
+| alliance-gene-symbols | alliance-gene-symbols.tsv (alliance-genes.tsv rows of the genes in the orthology and Panther files) | Gene.symbol of Panther's partner genes (8,674 of the 8,733 that had none in the scratch build) | |
+| alliance-gene-descriptions | gene-descriptions.tsv, 49,163 rows | 13,159 genes: GO function / process / component, disease, expression and orthology descriptions | autoDescription and goDescription: same text as Gene.automatedDescription |
+| alliance-disease | disease-alliance.tsv, 41,935 rows | 31,809 DiseaseAnnotation (implicated_via_orthology, biomarker_via_orthology) on 4,488 genes | 4,658 rows with Source WB: WormBase curation, loaded as DiseaseModelAnnotation |
+
+## Not loaded, and why
+
+- Paralogs (Alliance): WormBase Gene_info/Paralog already feeds Homologue.
+- Molecular interactions (alliance-molecular-interactions, removed): the BioGRID / IntAct worm-ppi source (src/pubreact)
+  loads the same interactions from BioGRID 5.0.263 and IntAct directly, into the same Interaction class.
+- Paralogs, variants, genetic interactions, disease-alleles, disease-detail: WormBase supplies them. See `impl/src_alliance.md`.
+
+## Overlap with WormBase disease data
+
+Gene.potentialDiseaseModels (WormBase Gene/Disease_info/Potential_model, "Inferred by orthology to human genes with
+DO annotation") covers the same idea as the Alliance via-orthology DiseaseAnnotation. The Alliance items add
+evidence code, qualifier, reference and date; users will see both. Gene/DOID overlap has not been measured.
+
+## Identifiers
+
+One primaryIdentifier form for partner genes in every source that creates them (Panther, the WormBase Gene source,
+alliance-orthologs, alliance-gene-symbols, alliance-disease/-descriptions): `WB:`, `FB:`, `SGD:` and `ZFIN:` are removed
+(WBGene..., FBgn..., S000..., ZDB-GENE-...), `HGNC:`, `MGI:` and `RGD:` stay (HGNC:5465, MGI:101757, RGD:2003). Gene.xml
+spells the other species' ids FB:FBgn..., SGD:S000..., ZFIN:ZDB-GENE-...; gene_mapping.properties
+(`primaryIdentifier`) and WormbaseAcedbConverter.normaliseGeneId strip those three prefixes, so the WormBase Gene
+objects, the WormBase Homologue targets, Panther's genes and Alliance's genes are one object each. Panther zebrafish
+and human genes that Panther names by a versioned Ensembl id (37 ENSDARG, 2 ENSG), a zgc name (2) or an id that the Alliance has
+merged into another gene (RGD 10, FlyBase 6) are rewritten by `prepare_panther.py` (run by alliance.sh, original kept in
+`<datadir>/panther_raw`) to the Alliance primary id of the same gene, so Panther and Alliance share one partner Gene that
+gets its symbol from alliance-gene-symbols. On the build 3 file 32 ids are rewritten (Ensembl 29 rows, zgc 4, RGD 10, FlyBase 7);
+27 ids have no gene in the Alliance gene table (17 ENSDARG, 2 ENSG, 2 ZFIN, 6 RGD, retired or unannotated) and stay as
+Panther spells them, without symbol. The rewrite list is written to `alliance/9.2.0/panther_rewrites.tsv`.
+
+## Data provenance and reproduction
+
+The api/*.tsv files come from AllianceMine's extract_data.py / fetch_gene_descriptions.py
+(agr_intermine_builder, docker/alliancemine/scripts, commit 51d7bc7), which read the Alliance FMS
+(https://fms.alliancegenome.org/api/releaseversion/<release>) and the Alliance curation API for release 9.2.0.
+gene-descriptions.tsv header: "Generated by fetch_gene_descriptions.py on 2026-10-22, FMS GENE-DESCRIPTION-JSON".
+disease-alliance.tsv is derived from FMS DISEASE-ALLIANCE. Copies used: /home/ec2-user/wormmine-extra/alliance/data/9.2.0.
+
+`prepare_alliance_data.py <alliance data dir> <out dir>` writes the filtered files (needs fms/ORTHOLOGY-ALLIANCE_COMBINED.tsv,
+api/gene-descriptions.tsv, api/disease-alliance.tsv and api/alliance-genes.tsv; PANTHER_FILE=<RefGenomeOrthologs> adds Panther's genes to the symbol file). `../scripts/deploy/split_deploy/alliance.sh` runs it; deploy.sh runs it as the last split
+step when ALLIANCE_SRC is set, else skips it. In a build container, mount the AllianceMine data dir and set ALLIANCE_SRC
+to its container path, or mount the prepared copy at <datadir>/alliance/9.2.0.
+
+`test/` holds RunAlliance.java (the real converter plus a counting ItemWriter), run_alliance_tests.sh and the results
+of the last run (0 dangling references, 0 duplicate genes).

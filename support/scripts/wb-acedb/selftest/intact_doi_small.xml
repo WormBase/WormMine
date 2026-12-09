@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entrySet xmlns="http://psi.hupo.org/mi/mif" level="2" version="5" minorVersion="3">
+  <entry>
+    <experimentList>
+      <experimentDescription id="1">
+        <names><shortLabel>a-2012-1</shortLabel><fullName>Paper in the cache</fullName></names>
+        <bibref><xref><primaryRef db="pubmed" id="unassigned1" refType="primary-reference"/></xref></bibref>
+        <xref><primaryRef db="intact" id="EBI-1" refType="identity"/>
+          <secondaryRef db="doi" id="doi:10.1016/S0968-0004(99)01467-X" refType="primary-reference"/></xref>
+      </experimentDescription>
+      <experimentDescription id="2">
+        <names><shortLabel>b-2012-1</shortLabel><fullName>Paper that is nowhere</fullName></names>
+        <bibref><xref><primaryRef db="pubmed" id="unassigned2" refType="primary-reference"/></xref></bibref>
+        <xref><primaryRef db="intact" id="EBI-2" refType="identity"/>
+          <secondaryRef db="doi" id="10.1000/nowhere" refType="primary-reference"/></xref>
+      </experimentDescription>
+      <experimentDescription id="3">
+        <names><shortLabel>c-2012-1</shortLabel><fullName>Paper that WormBase has</fullName></names>
+        <bibref><xref><primaryRef db="pubmed" id="unassigned3" refType="primary-reference"/></xref></bibref>
+        <xref><primaryRef db="intact" id="EBI-3" refType="identity"/>
+          <secondaryRef db="doi" id="10.1000/cited-only" refType="primary-reference"/></xref>
+      </experimentDescription>
+      <experimentDescription id="4">
+        <names><shortLabel>d-2012-1</shortLabel><fullName>Paper with a PubMed id</fullName></names>
+        <bibref><xref><primaryRef db="pubmed" id="12345" refType="primary-reference"/></xref></bibref>
+        <xref><primaryRef db="intact" id="EBI-4" refType="identity"/>
+          <secondaryRef db="doi" id="10.1000/has-pubmed-id" refType="primary-reference"/></xref>
+      </experimentDescription>
+    </experimentList>
+  </entry>
+</entrySet>

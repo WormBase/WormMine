@@ -1,3 +1,4 @@
+# DEPRECATED: replaced by prep_acedb_text.pl (see deploy/split_deploy/prep_env.sh text_prep). Kept only because deploy.sh and deploy_small.sh still call it.
 use strict;
 
 =info

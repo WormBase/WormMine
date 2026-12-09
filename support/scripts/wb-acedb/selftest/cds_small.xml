@@ -1,0 +1,37 @@
+<CDS>AAA.1
+  <Visible>
+    <Gene>
+      <Gene>WBGene00000001</Gene>
+    </Gene>
+    <Corresponding_protein>
+      <Protein>WP:CE00001</Protein>
+    </Corresponding_protein>
+  </Visible>
+</CDS>
+
+<CDS>chrIII_pilon.g6684
+  <Visible>
+    <Gene>
+      <Gene>chrIII_pilon.g6684</Gene>
+    </Gene>
+    <Corresponding_protein>
+      <Protein>chrIII_pilon.g6684</Protein>
+    </Corresponding_protein>
+  </Visible>
+</CDS>
+
+<CDS>BBB.2
+  <Visible>
+    <Gene>
+      <Gene>WBGene00000003</Gene>
+    </Gene>
+  </Visible>
+</CDS>
+
+<CDS>chrI_pilon.g841
+  <Visible>
+    <Gene>
+      <Gene>chrI_pilon.g841</Gene>
+    </Gene>
+  </Visible>
+</CDS>

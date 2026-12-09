@@ -1,0 +1,31 @@
+<CDS>AA1.1a
+  <Visible>
+    <Gene>
+      <Gene>WBGene00000001</Gene>
+    </Gene>
+    <Corresponding_protein>
+      <Protein>WP:CE00001</Protein>
+    </Corresponding_protein>
+  </Visible>
+</CDS>
+
+<CDS>AA1.1b
+  <Visible>
+    <Gene>
+      <Gene>WBGene00000555</Gene>
+    </Gene>
+  </Visible>
+</CDS>
+
+<CDS>AA2.1
+  <Visible>
+    <Remark>
+      <Text><![CDATA[no gene tag in Visible]]></Text>
+    </Remark>
+  </Visible>
+  <Remark>
+    <Gene>
+      <Gene>WBGene00000099</Gene>
+    </Gene>
+  </Remark>
+</CDS>

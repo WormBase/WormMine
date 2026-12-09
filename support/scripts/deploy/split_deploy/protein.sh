@@ -1,46 +1,19 @@
 #!/bin/bash
-
-# set -x
-
-# TODO: set release version as a script argument
-# TODO: not process XML files already processed
-
-#set the version to be accessed
-wbrel="WS265"
-echo 'Release version' $wbrel
-
-
-declare -A species=(["c_elegans"]="PRJNA13758")
-echo 'Deploying ' $species
-echo
-sourcedir='/mnt/data2/acedb_dumps/WS265/WS265-test-data'
-#sourcedir='/mnt/data2/acedb_dumps/'$wbrel'' # <---- XML dump location
-
-
-echo 'Source directory is at' $sourcedir
-echo
-intermine='/mnt/data2/wormmine'
-
-datadir=$intermine'/datadir_small'   # for now the datadir is inside the intermine directory
-#datadir=$intermine'/datadir'$wbrel''   # for now the datadir is inside the intermine directory
-acexmldir=$datadir'/wormbase-acedb'
-testlab=$intermine'/wormmine/support/scripts/'
-compara=$intermine'/wormmine/support/compara'
-
-echo 'WormMine datadir is at ' $intermine
-echo 'AceDB directory is at ' $acexmldir
-echo 'Perl scripts are at ' $testlab
-echo
-
-#################### protein #######################
+# usage: protein.sh [WSnnn]    (settings: see prep_env.sh)
+# Protein source: prep, species purge, genes via the CDS link (Gene.proteins), drop tier 3 pilon proteins.
+# Run gene.sh and cds.sh first (add_protein_genes.py reads the prepped CDS file).
+# purge_protein.py (same output as purge_protein.pl, which took about 5 hours on the WS298 dump) writes to a temp file; add_protein_genes.py reads it twice.
+source "$(dirname "$0")/prep_env.sh"
 echo 'protein'
-mkdir -vp $datadir/wormbase-acedb/protein/XML
-mkdir -vp $datadir/wormbase-acedb/protein/mapping
-cp -v $sourcedir/Protein.xml $acexmldir/protein/Protein.xml
-cp -v $intermine'/wormmine/support/properties/protein_mapping.properties' $datadir'/wormbase-acedb/protein/mapping'
-perl $testlab'/wb-acedb/prep_wb-acedb-protein.pl' $datadir'/wormbase-acedb/protein/Protein.xml' $datadir'/wormbase-acedb/protein/prepped_protein.xml'
-perl $testlab'/wb-acedb/purge_protein.pl' $datadir'/wormbase-acedb/protein/prepped_protein.xml' $datadir/'wormbase-acedb/protein/XML/purged_prepped_protein.xml' $testlab'/wb-acedb/species_whitelist.txt' $datadir'/wormbase-acedb/protein/rejected_by_purge.xml'
-# rm $datadir/wormbase-acedb/protein/prepped_protein.xml
-echo
-
-
+prep_dirs protein
+copy_mapping protein protein_mapping.properties
+purged="$(mktemp "${TMPDIR:-/tmp}/purged_protein.XXXXXX")"
+trap 'rm -f "$purged"' EXIT
+dump Protein \
+  | perl "$SCRIPTS/prep_wb-acedb-protein.pl" /dev/stdin /dev/stdout \
+  | python3 -I "$SCRIPTS/purge_protein.py" /dev/stdin "$purged" "$SCRIPTS/species_whitelist.txt" "$ACEDIR/protein/rejected_by_purge.xml"
+cds_file="$ACEDIR/cds/XML/prepped_CDS.xml.gz"
+[ -s "$cds_file" ] || { echo "ERROR: $cds_file missing, run cds.sh first" >&2; exit 1; }
+python3 "$SCRIPTS/add_protein_genes.py" --cds "$cds_file" --stats "$ACEDIR/protein/protein_genes_stats.json" "$purged" \
+  | GENE_FILTER_STATS="$ACEDIR/protein/gene_filter_stats.json" drop_gene_refs --drop-objects "$PILON_ID" \
+  | gz > "$ACEDIR/protein/XML/purged_prepped_protein.xml.gz"

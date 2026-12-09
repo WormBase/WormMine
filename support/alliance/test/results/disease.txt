@@ -1,0 +1,55 @@
+log4j:WARN No appenders could be found for logger (org.intermine.dataconversion.DataConverter).
+log4j:WARN Please initialize the log4j system properly.
+log4j:WARN See http://logging.apache.org/log4j/1.2/faq.html#noconfig for more info.
+converter AllianceDiseaseConverter 5882 ms
+== items per class
+  DataSet                      1
+  DataSource                   1
+  DiseaseAnnotation            31,809
+  DiseaseEvidence              31,809
+  DiseaseEvidenceCode          1
+  DiseaseOntology              4,586
+  Gene                         4,488
+  Ontology                     1
+  Organism                     1
+  SOTerm                       1
+== items setting each field
+  DataSet.dataSource (ref)                           1
+  DataSet.name                                       1
+  DataSource.name                                    1
+  DiseaseAnnotation.dataSets (coll)                  31,809
+  DiseaseAnnotation.evidence (coll)                  31,809
+  DiseaseAnnotation.ontologyTerm (ref)               31,809
+  DiseaseAnnotation.qualifier                        31,809
+  DiseaseAnnotation.subject (ref)                    31,809
+  DiseaseEvidence.code (ref)                         31,809
+  DiseaseEvidence.dateAssigned                       31,809
+  DiseaseEvidence.reference                          31,809
+  DiseaseEvidenceCode.code                           1
+  DiseaseEvidenceCode.name                           1
+  DiseaseOntology.dataSets (coll)                    4,586
+  DiseaseOntology.identifier                         4,586
+  Gene.dataSets (coll)                               4,488
+  Gene.organism (ref)                                4,488
+  Gene.primaryIdentifier                             4,488
+  Gene.sequenceOntologyTerm (ref)                    4,488
+  Ontology.name                                      1
+  Ontology.url                                       1
+  Organism.taxonId                                   1
+  SOTerm.dataSets (coll)                             1
+  SOTerm.name                                        1
+  SOTerm.ontology (ref)                              1
+== dangling references: 0 {}
+== duplicate Gene primaryIdentifier: 0, duplicate Homologue gene>homologue pairs: 0
+== samples
+  <item id="2_1" class="DataSet"> <attribute name="name" value="Alliance disease annotations"/> <reference name="dataSource" ref_id="1_1"/> </item> 
+  <item id="1_1" class="DataSource"> <attribute name="name" value="Alliance of Genome Resources"/> </item> 
+  <item id="3_1" class="DiseaseAnnotation"> <attribute name="qualifier" value="implicated_via_orthology"/> <reference name="ontologyTerm" ref_id="6_1"/> <reference name="subject" ref_id="4_1"/> <collection name="dataSets"> <reference ref_id="2_1"/> </collection> <collection name="evidence"> <reference ref_id="7_1"/> </collection> </item> 
+  <item id="3_2" class="DiseaseAnnotation"> <attribute name="qualifier" value="implicated_via_orthology"/> <reference name="ontologyTerm" ref_id="6_2"/> <reference name="subject" ref_id="4_2"/> <collection name="dataSets"> <reference ref_id="2_1"/> </collection> <collection name="evidence"> <reference ref_id="7_2"/> </collection> </item> 
+  <item id="7_1" class="DiseaseEvidence"> <attribute name="dateAssigned" value="2026-04-05"/> <attribute name="reference" value="MGI:6194238"/> <reference name="code" ref_id="8_1"/> </item> 
+  <item id="7_2" class="DiseaseEvidence"> <attribute name="dateAssigned" value="2026-04-05"/> <attribute name="reference" value="MGI:6194238"/> <reference name="code" ref_id="8_1"/> </item> 
+  <item id="8_1" class="DiseaseEvidenceCode"> <attribute name="code" value="ECO:0000501"/> <attribute name="name" value="evidence used in automatic assertion"/> </item> 
+  <item id="6_896" class="DiseaseOntology"> <attribute name="identifier" value="DOID:0060678"/> <collection name="dataSets"> <reference ref_id="2_1"/> </collection> </item> 
+  <item id="6_1447" class="DiseaseOntology"> <attribute name="identifier" value="DOID:0080287"/> <collection name="dataSets"> <reference ref_id="2_1"/> </collection> </item> 
+  <item id="0_1" class="Ontology"> <attribute name="name" value="Sequence Ontology"/> <attribute name="url" value="http://www.sequenceontology.org"/> </item> 
+  <item id="9_1" class="SOTerm"> <attribute name="name" value="gene"/> <reference name="ontology" ref_id="0_1"/> <collection name="dataSets"> <reference ref_id="2_1"/> </collection> </item> 

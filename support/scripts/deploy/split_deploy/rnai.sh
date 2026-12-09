@@ -1,45 +1,14 @@
 #!/bin/bash
+# usage: rnai.sh [WSnnn]    (settings: see prep_env.sh)
+# RNAi source: text prep, CDS prefix, then drop references to genes that the Gene source does not load
+# (inhibitsGene would otherwise create an organism-less Gene stub for each; 1,191 of the 1,221 stubs in the
+# scratch build). Run gene.sh first.
+source "$(dirname "$0")/prep_env.sh"
 
-# set -x
-
-# TODO: set release version as a script argument
-# TODO: not process XML files already processed
-
-#set the version to be accessed
-wbrel="WS265"
-echo 'Release version' $wbrel
-
-
-declare -A species=(["c_elegans"]="PRJNA13758")
-echo 'Deploying ' $species
-echo
-sourcedir='/mnt/data2/acedb_dumps/WS265/WS265-test-data'
-#sourcedir='/mnt/data2/acedb_dumps/'$wbrel'' # <---- XML dump location
-
-
-echo 'Source directory is at' $sourcedir
-echo
-intermine='/mnt/data2/wormmine'
-
-datadir=$intermine'/datadir_small'   # for now the datadir is inside the intermine directory
-#datadir=$intermine'/datadir'$wbrel''   # for now the datadir is inside the intermine directory
-acexmldir=$datadir'/wormbase-acedb'
-testlab=$intermine'/wormmine/support/scripts/'
-compara=$intermine'/wormmine/support/compara'
-
-echo 'WormMine datadir is at ' $intermine
-echo 'AceDB directory is at ' $acexmldir
-echo 'Perl scripts are at ' $testlab
-echo
-
-
-#################### RNAi #######################
 echo 'RNAi'
-mkdir -vp $datadir/wormbase-acedb/RNAi/XML
-mkdir -vp $datadir/wormbase-acedb/RNAi/mapping
-cp -v $sourcedir/RNAi.xml $acexmldir/RNAi/RNAi.xml
-cp -v $intermine'/wormmine/support/properties/RNAi_mapping.properties' $datadir'/wormbase-acedb/RNAi/mapping'
-perl $testlab'/wb-acedb/prep_RNAi.pl' $datadir'/wormbase-acedb/RNAi/RNAi.xml' $datadir'/wormbase-acedb/RNAi/prepped_RNAi.xml'
-perl $testlab'/wb-acedb/prep_wb-acedb-RNAi.pl' $datadir'/wormbase-acedb/RNAi/prepped_RNAi.xml' $datadir'/wormbase-acedb/RNAi/XML/prepped_clean_RNAi.xml'
-echo
-
+prep_dirs RNAi
+copy_mapping RNAi RNAi_mapping.properties
+dump RNAi \
+  | perl "$SCRIPTS/prep_RNAi.pl" /dev/stdin /dev/stdout \
+  | perl "$SCRIPTS/prep_wb-acedb-RNAi.pl" /dev/stdin /dev/stdout \
+  | GENE_FILTER_STATS="$ACEDIR/RNAi/gene_filter_stats.json" drop_gene_refs | gz > "$ACEDIR/RNAi/XML/prepped_clean_RNAi.xml.gz"

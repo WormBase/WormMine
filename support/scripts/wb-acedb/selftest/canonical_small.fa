@@ -1,0 +1,11 @@
+>CE1 wormpep=CE00001 gene=WBGene00000001 status=Confirmed uniprot=P00001 insdc=X1
+MKKLLAAGG
+HHHH
+>CE2 wormpep=CE00002 gene=WBGene00000001 status=Confirmed uniprot=P00001 insdc=X2
+MKKLLAAGGHHHHSSSS
+>CE3 wormpep=CE00003 gene=WBGene00000002 status=Confirmed uniprot=P00003
+MAAAAAAAAAAAAA
+>CE4 wormpep=CE00004 gene=WBGene00000003 status=Confirmed uniprot=P00004
+MCCCCCCCCCCCC
+>CE5 wormpep=CE00005 gene=WBGene00000003 status=Confirmed uniprot=P00004
+MDDDDDDDDDDDD
