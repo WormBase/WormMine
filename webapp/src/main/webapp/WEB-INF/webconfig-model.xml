@@ -462,6 +462,9 @@
                       views="primaryIdentifier, symbol, secondaryIdentifier, organism.name, chromosome.primaryIdentifier,
                              chromosomeLocation.start, chromosomeLocation.end, chromosomeLocation.strand"/>
                                  -->
+      <!-- Every gene GO annotation carries a relation qualifier (enables, involved_in, ...), so the stock
+           constraint goAnnotation.qualifier = null (IS NULL) matched nothing and the widget was always empty.
+           Exclude only the negated annotations; widget constraints compare exact lower-cased values. -->
       <enrichmentwidgetdisplayer id="go_enrichment_for_gene"
                                  title="Gene Ontology Enrichment"
                                  description="GO terms enriched for items in this list."
@@ -473,31 +476,11 @@
                                  enrich="goAnnotation.ontologyTerm.parents.name"
                                  enrichIdentifier="goAnnotation.ontologyTerm.parents.identifier"
                                  constraints="goAnnotation.ontologyTerm.parents.namespace=[Ontology],organism.name=[list],
-                                              primaryIdentifier != null, goAnnotation.qualifier = null,
-                                              goAnnotation.ontologyTerm.parents.identifier != go:0008150,
-                                              goAnnotation.ontologyTerm.parents.identifier != go:0003674,
-                                              goAnnotation.ontologyTerm.parents.identifier != go:0005575"
-                                 typeClass="Gene"
-                                 views="secondaryIdentifier,symbol,primaryIdentifier,organism.name,
-                                       goAnnotation.ontologyTerm.identifier, goAnnotation.ontologyTerm.name,
-                                       goAnnotation.ontologyTerm.parents.identifier,goAnnotation.ontologyTerm.parents.name"
-                                 externalLink="http://amigo.geneontology.org/amigo/term/"
-                                 correctionCoefficient="org.intermine.bio.web.widget.GeneLengthCorrectionCoefficient"/>
-
-
-
-      <enrichmentwidgetdisplayer id="go_enrichment_for_gene"
-                                 title="Gene Ontology Enrichment"
-                                 description="GO terms enriched for items in this list."
-                                 label="GO Term"
-                                 filterLabel="Ontology"
-                                 filters="biological_process,cellular_component,molecular_function"
-                                 startClass="Gene"
-                                 startClassDisplay="primaryIdentifier"
-                                 enrich="goAnnotation.ontologyTerm.parents.name"
-                                 enrichIdentifier="goAnnotation.ontologyTerm.parents.identifier"
-                                 constraints="goAnnotation.ontologyTerm.parents.namespace=[Ontology],organism.name=[list],
-                                              primaryIdentifier != null, goAnnotation.qualifier = null,
+                                              primaryIdentifier != null,
+                                              goAnnotation.qualifier != NOT|enables, goAnnotation.qualifier != NOT|involved_in,
+                                              goAnnotation.qualifier != NOT|located_in, goAnnotation.qualifier != NOT|part_of,
+                                              goAnnotation.qualifier != NOT|contributes_to, goAnnotation.qualifier != NOT|is_active_in,
+                                              goAnnotation.qualifier != NOT|colocalizes_with,
                                               goAnnotation.ontologyTerm.parents.identifier != go:0008150,
                                               goAnnotation.ontologyTerm.parents.identifier != go:0003674,
                                               goAnnotation.ontologyTerm.parents.identifier != go:0005575"
