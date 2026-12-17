@@ -33,6 +33,15 @@
   <aspect name="Gene Ontology">
     <tile-name></tile-name>
   </aspect>
+  <aspect name="Interactions">
+    <tile-name></tile-name>
+  </aspect>
+  <aspect name="Disease">
+    <tile-name></tile-name>
+  </aspect>
+  <aspect name="Pathways">
+    <tile-name></tile-name>
+  </aspect>
   <aspect name="Reagents">
     <tile-name></tile-name>
   </aspect>
